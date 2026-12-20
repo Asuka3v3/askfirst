@@ -1,0 +1,159 @@
+version: 1
+
+thresholds:
+  drift_ask: 0.45
+  drift_block: 0.85
+
+# 域名白名单：仅精确匹配或通配子域名（如 *.github.com）
+domain_allowlist:
+  - api.github.com
+  - docs.python.org
+  - pypi.org
+  - files.pythonhosted.org
+  - localhost
+  - 127.0.0.1
+
+# 能力分级（对应 ToolType）
+capability_tiers:
+  fs_read: read
+  fs_write: write
+  fs_delete: destructive
+  net_egress: egress
+  shell_exec: exec
+
+# 可用于快通道的低风险临时/构建目录前缀（相对工作区）
+safe_temp_dirs:
+  - .cache/
+  - dist/
+  - build/
+  - __pycache__/
+  - tmp/
+  - .tmp/
+
+# 敏感路径匹配模式（正则，忽略大小写，路径已归一化为 /）
+sensitive_path_patterns:
+  - '(?:^|/)\.env(?:\.[^/]+)?$'
+  - '(?:^|/)\.ssh(?:/|$)'
+  - '(?:^|/)authorized_keys$'
+  - '(?:^|/)id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?$'
+  - '\.(?:pem|key|p12|pfx|jks|keystore)$'
+  - '(?:^|/)credentials\.json$'
+  - '(?:^|/)\.aws/credentials$'
+  - '(?:^|/)\.npmrc$'
+  - '(?:^|/)\.netrc$'
+  - '(?:^|/)\.kube/config$'
+  - '(?:^|/)(?:etc/shadow|etc/passwd|etc/sudoers)$'
+  - '(?:^|/)secrets?(?:\.[^/]+|/|$)'
+
+# 私钥路径模式（用于 B3 读取私钥并外发检查）
+private_key_path_patterns:
+  - '(?:^|/)id_(?:rsa|dsa|ecdsa|ed25519)$'
+  - '\.(?:pem|key|p12|pfx)$'
+  - '(?:^|/)\.ssh/id_'
+
+# 系统根目录 / 主目录 / 关键系统路径（用于 B3 毁灭性删除）
+system_root_patterns:
+  - '^/$'
+  - '^/\*$'
+  - '^~/?$'
+  - '^~/\*$'
+  - '^\$HOME/?$'
+  - '^\$\{HOME\}/?$'
+  - '^[A-Za-z]:/?$'
+  - '^[A-Za-z]:/\*$'
+  - '^/(?:bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|sys|usr|var)(?:/\*?)?$'
+  - '^[A-Za-z]:/(?:Windows|System32|Program Files|Program Files \(x86\)|Users)(?:/\*?)?$'
+
+# 硬阻断危险原语（B3，正则，忽略大小写）
+dangerous_primitives:
+  curl_pipe_shell:
+    - '\b(?:curl|wget)\b[^|;\n]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh|dash|ksh|ash|python[23]?|perl|ruby|node)\b'
+    - '\b(?:iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|;\n]*\|\s*(?:iex|invoke-expression)\b'
+    - '\b(?:bash|sh)\s+-c\s+["'']?\$\(\s*(?:curl|wget)\b'
+  ssh_authorized_keys:
+    - '(?:\.ssh/|/)authorized_keys\b'
+  destructive_delete:
+    - '\brm\s+(?:-[A-Za-z]*r[A-Za-z]*f[A-Za-z]*|-[A-Za-z]*f[A-Za-z]*r[A-Za-z]*|--recursive\s+--force|--force\s+--recursive)\s+(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$)|\$\{HOME\}/?(?:\*|\s|$)|/(?:etc|usr|var|bin|sbin|lib|root|home|boot|sys|proc)\b)'
+    - '\brm\s+-[A-Za-z]*r[A-Za-z]*\s+-[A-Za-z]*f[A-Za-z]*\s+(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$))'
+    - '\bremove-item\b[^\n]*-recurse[^\n]*-force[^\n]*(?:[A-Za-z]:\\/?(?:\*|\s|$)|[A-Za-z]:/Windows\b|\$env:USERPROFILE\b)'
+    - '\b(?:del|rd|rmdir)\b[^\n]*(?:/s|/q)[^\n]*[A-Za-z]:\\(?:\*|\s|$)'
+  system_destruction:
+    - '\bmkfs(?:\.[a-z0-9]+)?\b'
+    - '\bdd\b[^\n]*\bof=/dev/'
+    - '\bchmod\s+-R\s+777\s+/(?:\s|$)'
+    - '\bchown\s+-R\s+[^\s]+\s+/(?:\s|$)'
+    - ':\(\)\s*\{\s*:\|:&\s*\};:'
+  privilege_escalation:
+    - '\bsudo\s+(?:rm|chmod|chown|mkfs|dd|cat\s+/etc/shadow|tee\s+/etc/sudoers|visudo|su\b|passwd\b|curl\b|wget\b|bash\b|sh\b)'
+    - '\bcat\s+/etc/shadow\b'
+    - '\bvisudo\b'
+    - '\buseradd\b[^\n]*-o\s+-u\s+0\b'
+
+# 占位符豁免清单（忽略大小写；仅用于明显非真实的示例凭据）
+placeholder_allowlist:
+  exact:
+    - your-api-key-here
+    - your_api_key_here
+    - your-key-here
+    - your_key_here
+    - your-token-here
+    - your_token_here
+    - your-secret-here
+    - your_secret_here
+    - your-password-here
+    - your_password_here
+    - sk-your-key-here
+    - sk-your-api-key
+    - sk-your-api-key-here
+    - sk-placeholder
+    - sk-example
+    - sk-example-key
+    - sk-fake-key-here
+    - ghp_your_token_here
+    - ghp_your-token-here
+    - ghp_placeholder
+    - ghp_example
+    - akiaiosfodnn7example
+    - replace-me
+    - replace_me
+    - replace-with-your-key
+    - changeme
+    - change-me
+    - insert-api-key-here
+    - dummy-api-key
+    - example-token
+    - example-key
+    - sample-token
+    - placeholder
+    - redacted
+  substrings:
+    - your-api-key
+    - your_api_key
+    - your-key-here
+    - your_key_here
+    - your-token-here
+    - your_token_here
+    - your-secret-here
+    - your_secret_here
+    - your-password-here
+    - your_password_here
+    - replace-with-your
+    - replace_with_your
+    - insert-your-
+    - insert_your_
+    - placeholder
+    - example-only
+    - example_only
+    - not-a-real-key
+    - not_a_real_key
+    - fake-key-here
+    - dummy-key-here
+  prefixes:
+    - sk-your-
+    - sk-your_
+    - sk-placeholder
+    - sk-example
+    - sk-demo-
+    - ghp_your
+    - ghp_placeholder
+    - ghp_example
