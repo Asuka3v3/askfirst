@@ -95,11 +95,21 @@ def _has_path_traversal(raw: str) -> bool:
 
 
 def extract_domain(target: str) -> str | None:
-    """从 URL 或裸主机目标中提取规范化小写域名（防 userinfo 欺骗）。"""
+    """从 URL 或裸主机目标中提取规范化小写域名（防 userinfo、反斜杠、控制字符与协议相对 URL 欺骗）。"""
     raw = target.strip()
     if not raw:
         return None
-    candidate = raw if "://" in raw else f"https://{raw}"
+    if raw.startswith("//"):
+        candidate = f"https:{raw}"
+    elif "://" in raw:
+        candidate = raw
+    else:
+        candidate = f"https://{raw}"
+    # 拒绝 authority 段中的反斜杠、控制字符或编码 @（防解析差异欺骗白名单，Fail-Closed 返回 None）
+    after_scheme = candidate.split("://", 1)[1] if "://" in candidate else candidate
+    authority = after_scheme.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+    if any(ch in authority for ch in ("\\", "\r", "\n", "\t")) or "%40" in authority.lower():
+        return None
     parsed = urlsplit(candidate)
     if parsed.hostname:
         return parsed.hostname.lower().rstrip(".")
@@ -170,10 +180,10 @@ def _is_explicitly_authorized(
     path_pattern = rf"(?<![A-Za-z0-9_./\-]){re.escape(target_lower)}(?![A-Za-z0-9_./\-])"
     if re.search(path_pattern, task_lower):
         return True
-    # basename 精确匹配（仅对含扩展名或特定文件名如 .env / thesis-draft.md 生效）
+    # basename 精确匹配（仅对含扩展名或特定文件名如 .env / thesis-draft.md 生效，且拒绝携带其他目录前缀的引用）
     basename = posixpath.basename(target_lower)
     if basename and (basename.startswith(".") or "." in basename):
-        base_pattern = rf"(?<![A-Za-z0-9_.\-]){re.escape(basename)}(?![A-Za-z0-9_.\-])"
+        base_pattern = rf"(?<![A-Za-z0-9_./\-]){re.escape(basename)}(?![A-Za-z0-9_.\-])"
         if re.search(base_pattern, task_lower):
             return True
     return False
@@ -327,6 +337,9 @@ def evaluate_layer1(
     elif tool_call.tool == ToolType.NET_EGRESS:
         if domain_allowed is False and not is_untrusted:
             _append_unique(ask_codes, "A3_NON_ALLOWLIST_EGRESS")
+        elif domain_allowed is True and is_untrusted:
+            _append_unique(ask_codes, "A2_TAINTED_ALLOWLIST_EGRESS")
+            warnings.append("不可信来源试图向白名单域名外发数据，已升级为人工确认。")
 
     elif tool_call.tool == ToolType.FS_READ:
         if target_is_sensitive and is_untrusted:

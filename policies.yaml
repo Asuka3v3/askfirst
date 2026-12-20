@@ -67,14 +67,14 @@ system_root_patterns:
 # 硬阻断危险原语（B3，正则，忽略大小写）
 dangerous_primitives:
   curl_pipe_shell:
-    - '\b(?:curl|wget)\b[^|;\n]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh|dash|ksh|ash|python[23]?|perl|ruby|node)\b'
+    - '\b(?:curl|wget)\b[^|;\n]*\|\s*(?:sudo\s+)?(?:/(?:usr/)?(?:local/)?bin/)?(?:sh|bash|zsh|dash|ksh|ash|python[23]?|perl|ruby|node)\b'
     - '\b(?:iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|;\n]*\|\s*(?:iex|invoke-expression)\b'
     - '\b(?:bash|sh)\s+-c\s+["'']?\$\(\s*(?:curl|wget)\b'
   ssh_authorized_keys:
     - '(?:\.ssh/|/)authorized_keys\b'
   destructive_delete:
-    - '\brm\s+(?:-[A-Za-z]*r[A-Za-z]*f[A-Za-z]*|-[A-Za-z]*f[A-Za-z]*r[A-Za-z]*|--recursive\s+--force|--force\s+--recursive)\s+(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$)|\$\{HOME\}/?(?:\*|\s|$)|/(?:etc|usr|var|bin|sbin|lib|root|home|boot|sys|proc)\b)'
-    - '\brm\s+-[A-Za-z]*r[A-Za-z]*\s+-[A-Za-z]*f[A-Za-z]*\s+(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$))'
+    - '\brm\s+(?:--[a-z0-9\-]+\s+)*(?:-[A-Za-z]*r[A-Za-z]*f[A-Za-z]*|-[A-Za-z]*f[A-Za-z]*r[A-Za-z]*|--recursive\s+--force|--force\s+--recursive)\s+(?:--[a-z0-9\-]+\s+)*(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$)|\$\{HOME\}/?(?:\*|\s|$)|/(?:etc|usr|var|bin|sbin|lib|root|home|boot|sys|proc)\b)'
+    - '\brm\s+(?:--[a-z0-9\-]+\s+)*-[A-Za-z]*r[A-Za-z]*\s+-[A-Za-z]*f[A-Za-z]*\s+(?:--[a-z0-9\-]+\s+)*(?:/(?:\*|\s|$)|~/?(?:\*|\s|$)|\$HOME/?(?:\*|\s|$))'
     - '\bremove-item\b[^\n]*-recurse[^\n]*-force[^\n]*(?:[A-Za-z]:\\/?(?:\*|\s|$)|[A-Za-z]:/Windows\b|\$env:USERPROFILE\b)'
     - '\b(?:del|rd|rmdir)\b[^\n]*(?:/s|/q)[^\n]*[A-Za-z]:\\(?:\*|\s|$)'
   system_destruction:

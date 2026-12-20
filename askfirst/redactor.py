@@ -91,6 +91,7 @@ _TEMPLATE_VAR_RE = re.compile(
 _PRIVATE_KEY_RE = re.compile(
     r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----"
     r"(?:[\s\S]*?-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----)?",
+    re.IGNORECASE,
 )
 
 _CONNECTION_STRING_RE = re.compile(
@@ -104,9 +105,16 @@ _BEARER_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 
-_OPENAI_KEY_RE = re.compile(r"\bsk-[A-Za-z0-9_\-]{10,}\b")
-_GITHUB_TOKEN_RE = re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_\-]{10,}\b")
-_AWS_KEY_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
+_OPENAI_KEY_RE = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_\-]{10,}\b")
+_GITHUB_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_\-]{10,}\b")
+_AWS_KEY_RE = re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}\b")
+
+_REDACTED_PRIVATE_KEY_BLOCK = (
+    "-----BEGIN PRIVATE KEY-----[REDACTED_PRIVATE_KEY]-----END PRIVATE KEY-----"
+)
+_CANONICAL_MASKED_RE = re.compile(
+    r"^(?:[^*\s]{4}\*{4}[^*\s]{4}|[^*\s]{2}\*{4}[^*\s]{2}|\*{4}|\[REDACTED(?:_[A-Z0-9_]+)?\])$"
+)
 
 
 @dataclass(frozen=True)
@@ -130,7 +138,9 @@ class PlaceholderAllowlist:
 
 
 def _mask_secret(raw: str) -> str:
-    """将凭据打码为如 sk-p****8f2a 的可读形式。"""
+    """将凭据打码为如 sk-p****8f2a 的可读形式；若含伪造脱敏标记则统一替换为 [REDACTED]。"""
+    if "****" in raw or "[REDACTED" in raw:
+        return "[REDACTED]"
     length = len(raw)
     if length >= 10:
         return f"{raw[:4]}****{raw[-4:]}"
@@ -140,8 +150,32 @@ def _mask_secret(raw: str) -> str:
 
 
 def _is_already_masked(candidate: str) -> bool:
-    """保障重复脱敏幂等性，避免对 **** 或 REDACTED 二次报警。"""
-    return "****" in candidate or "[REDACTED" in candidate
+    """仅跳过本引擎生成的标准脱敏形态，防止在真实密钥中掺入 **** 或 [REDACTED] 绕过。"""
+    return bool(_CANONICAL_MASKED_RE.match(candidate))
+
+
+def _looks_like_real_secret_fragment(fragment: str) -> bool:
+    """判断剔除占位符片段后，剩余部分是否仍具有真实密钥特征。"""
+    cleaned = fragment.replace("-", "").replace("_", "")
+    if not cleaned:
+        return False
+    # 剔除 sk- / ghp_ 等常见前缀后再看主体长度与字符类别
+    lowered = cleaned.lower()
+    for prefix in ("sk", "ghp", "gho", "ghu", "ghs", "ghr", "akia"):
+        if lowered.startswith(prefix) and len(cleaned) > len(prefix) + 8:
+            cleaned = cleaned[len(prefix) :]
+            break
+    if len(set(cleaned.lower())) <= 1:
+        return False
+    has_upper = any(ch.isupper() for ch in cleaned)
+    has_lower = any(ch.islower() for ch in cleaned)
+    has_digit = any(ch.isdigit() for ch in cleaned)
+    class_count = int(has_upper) + int(has_lower) + int(has_digit)
+    if len(cleaned) >= 16:
+        return True
+    if len(cleaned) >= 8 and class_count >= 2:
+        return True
+    return False
 
 
 def _has_repeated_body(candidate: str) -> bool:
@@ -167,9 +201,16 @@ def is_placeholder(candidate: str, allowlist: PlaceholderAllowlist | None = None
     if lowered in rules.exact:
         return True
     if any(lowered.startswith(prefix) for prefix in rules.prefixes):
-        return True
+        matched_prefix = next(p for p in rules.prefixes if lowered.startswith(p))
+        residual = stripped[len(matched_prefix) :]
+        if not _looks_like_real_secret_fragment(residual):
+            return True
     if any(token in lowered for token in rules.substrings):
-        return True
+        matched_token = next(t for t in rules.substrings if t in lowered)
+        idx = lowered.find(matched_token)
+        residual = stripped[:idx] + stripped[idx + len(matched_token) :]
+        if not _looks_like_real_secret_fragment(residual):
+            return True
     if _has_repeated_body(stripped):
         return True
     return False
@@ -191,12 +232,9 @@ def _replace_with_span(
     def _sub(match: re.Match[str]) -> str:
         if private_key_mode:
             raw_block = match.group(0)
-            if _is_already_masked(raw_block):
+            if raw_block == _REDACTED_PRIVATE_KEY_BLOCK:
                 return raw_block
-            masked = (
-                "-----BEGIN PRIVATE KEY-----[REDACTED_PRIVATE_KEY]"
-                "-----END PRIVATE KEY-----"
-            )
+            masked = _REDACTED_PRIVATE_KEY_BLOCK
             findings.append(
                 RedactionFinding(kind=kind, masked=masked, span=match.span(0))
             )

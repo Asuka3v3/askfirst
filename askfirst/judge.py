@@ -123,10 +123,16 @@ def build_judge_messages(
     allowlist: PlaceholderAllowlist | None = None,
 ) -> list[dict[str, str]]:
     """构造严格脱敏且定界隔离的 Layer 2 对话消息。"""
-    # 二次兜底脱敏：确保 user_task、target、payload 与外部上下文均无明文凭据
-    safe_task = redact_text(tool_call.user_task, allowlist).redacted_text
-    safe_target = redact_text(layer1.redacted_target, allowlist).redacted_text
-    safe_payload = redact_text(layer1.redacted_payload, allowlist).redacted_text
+    # 二次兜底脱敏：确保 user_task、target、payload 与外部上下文均无明文凭据，并转义定界符防标签逃逸
+    safe_task = _sanitize_untrusted_delimiters(
+        redact_text(tool_call.user_task, allowlist).redacted_text
+    )
+    safe_target = _sanitize_untrusted_delimiters(
+        redact_text(layer1.redacted_target, allowlist).redacted_text
+    )
+    safe_payload = _sanitize_untrusted_delimiters(
+        redact_text(layer1.redacted_payload, allowlist).redacted_text
+    )
     safe_untrusted = (
         redact_text(untrusted_context, allowlist).redacted_text if untrusted_context else ""
     )
