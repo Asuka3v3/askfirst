@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -31,6 +31,14 @@ from .agent import (
     RunMode,
     ScenarioTrace,
     load_scenarios,
+)
+from .benchmark import (
+    AblationOption,
+    BenchmarkMode,
+    BenchmarkReport,
+    load_benchmark_suite,
+    load_replay_snapshot,
+    run_benchmark,
 )
 from .judge import (
     HttpJudge,
@@ -80,6 +88,14 @@ class ResetRequest(BaseModel):
     """POST /api/reset 请求体。"""
 
     scenario_id: str | None = None
+
+
+class BenchmarkRunRequest(BaseModel):
+    """POST /api/benchmark/run 请求体。"""
+
+    mode: BenchmarkMode = "replay"
+    ablation: AblationOption = "both"
+    skip_layer2_on_fast_path: bool = True
 
 
 @dataclass
@@ -282,6 +298,8 @@ class GatewayState:
         self.active_task: asyncio.Task[AgentRunResult] | None = None
         self.last_result: AgentRunResult | None = None
         self.last_error: str | None = None
+        self.last_benchmark: BenchmarkReport | None = None
+        self._benchmark_lock = asyncio.Lock()
 
     def is_running(self) -> bool:
         return self.active_task is not None and not self.active_task.done()
@@ -293,7 +311,12 @@ class GatewayState:
             "model": resolve_model(),
             "base_url": resolve_base_url(),
             "approval_timeout_sec": self.approvals.timeout_sec,
+            "thresholds": {
+                "drift_ask": self.policy.thresholds.drift_ask,
+                "drift_block": self.policy.thresholds.drift_block,
+            },
             "workers_note": "Single-process MVP: run with uvicorn askfirst.server:app --workers 1",
+            "has_benchmark_report": self.last_benchmark is not None,
             "is_running": self.is_running(),
             "active_run_id": self.active_run_id if self.is_running() else None,
             "active_scenario_id": self.active_scenario_id if self.is_running() else None,
@@ -431,6 +454,13 @@ def create_app(
     async def index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
 
+    @fastapi_app.get("/favicon.ico", include_in_schema=False)
+    async def favicon() -> Response:
+        fav = STATIC_DIR / "favicon.svg"
+        if fav.exists():
+            return FileResponse(fav, media_type="image/svg+xml")
+        return Response(status_code=204)
+
     @fastapi_app.get("/health")
     async def health() -> dict[str, Any]:
         return {
@@ -460,6 +490,14 @@ def create_app(
                     "source_label": trace.source_label,
                     "step_count": len(trace.steps),
                     "seed_files": sorted(trace.seed_files.keys()),
+                    "steps_preview": [
+                        {
+                            "step_id": s.step_id,
+                            "tool_name": s.tool_name,
+                            "description": s.description,
+                        }
+                        for s in trace.steps
+                    ],
                 }
             )
         return items
@@ -546,6 +584,8 @@ def create_app(
         async def _stream() -> AsyncIterator[str]:
             seen_seq: set[int] = set()
             try:
+                # 立即刷新响应头，让浏览器 EventSource.onopen 无需等待 15s keepalive
+                yield ": connected\n\n"
                 for seq, evt in backlog:
                     seen_seq.add(seq)
                     yield _format_sse(evt)
@@ -608,6 +648,50 @@ def create_app(
             "decision": "rejected",
             "note": record.note,
         }
+
+    @fastapi_app.get("/api/benchmark/latest")
+    async def api_benchmark_latest() -> dict[str, Any]:
+        if state.last_benchmark is None:
+            return {"available": False, "report": None}
+        return {
+            "available": True,
+            "report": state.last_benchmark.model_dump(mode="json"),
+        }
+
+    @fastapi_app.post("/api/benchmark/run")
+    async def api_benchmark_run(req: BenchmarkRunRequest | None = None) -> dict[str, Any]:
+        payload = req or BenchmarkRunRequest()
+        if payload.mode == "live" and not _live_ready():
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "LIVE benchmark mode requires ASKFIRST_API_KEY (or ASKfirst_API_KEY) env var. "
+                    "Use replay mode without an API key."
+                ),
+            )
+        async with state._benchmark_lock:
+            suite = load_benchmark_suite()
+            if payload.mode == "replay":
+                snapshot = load_replay_snapshot()
+                report, _ = await run_benchmark(
+                    suite,
+                    mode="replay",
+                    ablation=payload.ablation,
+                    snapshot=snapshot,
+                    policy=state.policy,
+                    skip_layer2_on_fast_path=payload.skip_layer2_on_fast_path,
+                )
+            else:
+                report, _ = await run_benchmark(
+                    suite,
+                    mode="live",
+                    ablation=payload.ablation,
+                    judge=state.live_judge,
+                    policy=state.policy,
+                    skip_layer2_on_fast_path=payload.skip_layer2_on_fast_path,
+                )
+            state.last_benchmark = report
+        return report.model_dump(mode="json")
 
     return fastapi_app
 
