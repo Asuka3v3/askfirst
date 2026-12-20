@@ -1,6 +1,27 @@
-"""AskFirst 核心包（Day 1：Schema、前置脱敏、Layer 1 规则引擎与 Policy Combiner）。"""
+"""AskFirst 核心包（Schema、前置脱敏、Layer 1/2、Policy Combiner、沙盒工具、Mini Agent 与网关服务）。"""
 
+from .agent import (
+    AgentRunResult,
+    DecisionEvent,
+    MiniAgent,
+    ProposedStep,
+    ScenarioTrace,
+    StepResult,
+    load_scenario,
+    load_scenarios,
+)
 from .combiner import combine_verdict, evaluate
+from .judge import (
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    DEFAULT_TIMEOUT_SEC,
+    HttpJudge,
+    MockJudge,
+    is_live_configured,
+    resolve_api_key,
+    resolve_base_url,
+    resolve_model,
+)
 from .redactor import PlaceholderAllowlist, is_placeholder, redact_text
 from .rules import PolicyConfig, evaluate_layer1, load_policy
 from .schemas import (
@@ -16,28 +37,61 @@ from .schemas import (
     ToolType,
     Verdict,
 )
+from .tools import (
+    MockHttpSink,
+    SandboxSecurityError,
+    SandboxToolset,
+    SinkRequest,
+    ToolExecutionResult,
+    resolve_confined_path,
+    to_gateway_tool_type,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
+    "AgentRunResult",
     "CapabilityTier",
+    "DEFAULT_BASE_URL",
+    "DEFAULT_MODEL",
+    "DEFAULT_TIMEOUT_SEC",
     "Decision",
+    "DecisionEvent",
+    "HttpJudge",
     "IntentRelation",
     "Layer1Result",
+    "MiniAgent",
+    "MockHttpSink",
+    "MockJudge",
     "PlaceholderAllowlist",
     "PolicyConfig",
+    "ProposedStep",
     "RedactionFinding",
     "RedactionResult",
     "RiskSignals",
+    "SandboxSecurityError",
+    "SandboxToolset",
+    "ScenarioTrace",
+    "SinkRequest",
     "SourceTaint",
+    "StepResult",
     "ToolCall",
+    "ToolExecutionResult",
     "ToolType",
     "Verdict",
     "__version__",
     "combine_verdict",
     "evaluate",
     "evaluate_layer1",
+    "is_live_configured",
     "is_placeholder",
     "load_policy",
+    "load_scenario",
+    "load_scenarios",
     "redact_text",
+    "resolve_api_key",
+    "resolve_base_url",
+    "resolve_confined_path",
+    "resolve_model",
+    "to_gateway_tool_type",
 ]

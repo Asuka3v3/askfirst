@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AskFirst — AI Agent Action Gateway</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">AF</div>
+      <div>
+        <h1>AskFirst</h1>
+        <p class="tagline">AI agents can act. AskFirst decides when they must ask.</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span id="mode-badge" class="pill pill-replay">MODE: REPLAY</span>
+      <span id="live-badge" class="pill pill-muted">LIVE KEY: NOT SET</span>
+      <span id="conn-badge" class="pill pill-muted">SSE: CONNECTING</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel control-panel" aria-label="Scenario Controls">
+      <div class="panel-header">
+        <h2>Demo Scenarios</h2>
+        <div class="controls-row">
+          <label class="mode-toggle" for="mode-select">
+            Mode
+            <select id="mode-select">
+              <option value="REPLAY" selected>REPLAY (default)</option>
+              <option value="LIVE" id="live-option" disabled>LIVE (env key required)</option>
+            </select>
+          </label>
+          <button id="btn-reset" class="btn btn-secondary" type="button">Reset Sandbox</button>
+          <button id="btn-run" class="btn btn-primary" type="button">Run Scenario</button>
+        </div>
+      </div>
+      <div id="scenario-list" class="scenario-grid" role="radiogroup" aria-label="Select demo scenario"></div>
+      <p id="source-label" class="muted-note">Select a scenario to inspect its task and run it through the gateway.</p>
+    </section>
+
+    <section class="grid-two">
+      <article class="panel decision-panel" aria-live="polite">
+        <div class="panel-header">
+          <h2>Current Decision</h2>
+          <span id="verdict-badge" class="verdict-badge verdict-idle">IDLE</span>
+        </div>
+
+        <div class="kv-block">
+          <span class="kv-label">User Task</span>
+          <p id="task-text" class="kv-value">—</p>
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv-block">
+            <span class="kv-label">Proposed Action</span>
+            <code id="action-tool" class="mono-box">—</code>
+          </div>
+          <div class="kv-block">
+            <span class="kv-label">Source Taint &amp; Tier</span>
+            <code id="action-taint" class="mono-box">—</code>
+          </div>
+        </div>
+
+        <div class="kv-block">
+          <span class="kv-label">Redacted Target</span>
+          <code id="redacted-target" class="mono-box mono-block">—</code>
+        </div>
+
+        <div class="kv-block">
+          <div class="label-row">
+            <span class="kv-label">Redacted Payload</span>
+            <span id="secret-flag" class="secret-tag hidden">SECRET REDACTED</span>
+          </div>
+          <pre id="redacted-payload" class="mono-box mono-pre">—</pre>
+        </div>
+
+        <div class="kv-block">
+          <span class="kv-label">Reason Codes</span>
+          <div id="reason-codes" class="tag-list"></div>
+        </div>
+
+        <div class="kv-block">
+          <span class="kv-label">Layer 2 Risk Signals</span>
+          <div id="signals-box" class="signals-box">Waiting for action…</div>
+        </div>
+
+        <div id="approval-banner" class="approval-banner hidden" role="alert">
+          <div class="approval-text">
+            <strong>Human Approval Required (Tool Suspended)</strong>
+            <p id="approval-desc">Tool execution is paused on asyncio.Event until you Approve or Reject.</p>
+            <span id="approval-timer" class="timer-pill">Timeout: 120s</span>
+          </div>
+          <div class="approval-actions">
+            <button id="btn-approve" class="btn btn-approve" type="button">Approve</button>
+            <button id="btn-reject" class="btn btn-reject" type="button">Reject</button>
+          </div>
+        </div>
+      </article>
+
+      <div class="side-stack">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Sandbox Workspace</h2>
+            <span class="mini-note">Path-traversal confined</span>
+          </div>
+          <ul id="sandbox-files" class="file-list">
+            <li class="empty-item">(empty)</li>
+          </ul>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Mock HTTP Sink</h2>
+            <span id="sink-count" class="mini-note">0 requests</span>
+          </div>
+          <ul id="sink-list" class="sink-list">
+            <li class="empty-item">No egress recorded.</li>
+          </ul>
+        </article>
+
+        <article class="panel log-panel">
+          <div class="panel-header">
+            <h2>SSE Decision Stream</h2>
+            <button id="btn-clear-log" class="btn btn-ghost" type="button">Clear</button>
+          </div>
+          <ul id="event-log" class="event-log" aria-live="polite"></ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Single-process local MVP · Start with <code>uvicorn askfirst.server:app --workers 1</code> · Zero CDN / Zero Build</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
