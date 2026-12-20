@@ -147,7 +147,8 @@ CLI equivalents:
 # Offline 32-case ablation (no API key needed)
 python -m askfirst.benchmark --mode replay --ablation both
 
-# Test suite
+# Test suite (requires pytest from requirements-dev.txt)
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 

@@ -252,5 +252,6 @@ Captured locally from the running single-process server (`uvicorn askfirst.serve
 ## Run Tests
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
