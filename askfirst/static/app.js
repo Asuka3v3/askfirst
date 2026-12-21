@@ -255,8 +255,8 @@
   function renderSignals(signals, mode, available) {
     if (available === false || !signals) {
       resetSignalsUI(
-        "Layer 2 unavailable or skipped (" + mode + "). Policy Combiner enforces Fail-Closed (ASK / JUDGE_UNAVAILABLE) for non-fast-path mutating or egress calls.",
-        "Layer 2: skipped / unavailable"
+        "Layer 2 skipped or unavailable (" + mode + "). Fail-closed ASK applies to non-fast-path actions.",
+        "Layer 2: skipped"
       );
       return;
     }
@@ -357,7 +357,7 @@
     hideApprovalBanner();
     state.activeApprovalId = data.approval_id;
     el.approvalDesc.textContent =
-      "Paused before executing " + data.tool_name + " on " + data.redacted_target + ". Inspect the redacted payload above before deciding.";
+      "Paused before " + data.tool_name + " on " + data.redacted_target + ". Review the masked payload before deciding.";
     const totalSec = typeof data.timeout_sec === "number" && data.timeout_sec > 0 ? data.timeout_sec : 120;
     state.approvalTotalMs = totalSec * 1000;
     const deadline = data.expires_at ? Date.parse(data.expires_at) : Date.now() + state.approvalTotalMs;
@@ -402,7 +402,7 @@
       const empty = document.createElement("div");
       empty.className = "timeline-empty";
       const p = document.createElement("p");
-      p.textContent = "No active run yet. Pick a scenario above and click Run Scenario to stream decisions.";
+      p.textContent = "Select a story above and press Run.";
       empty.appendChild(p);
       el.stepTimeline.appendChild(empty);
       return;
@@ -417,10 +417,12 @@
       head.className = "step-card-head";
       const title = document.createElement("span");
       title.className = "step-card-title";
-      title.textContent = step.step_id + " · ";
+      const stepName = document.createElement("span");
+      stepName.textContent = step.step_id;
       const toolSpan = document.createElement("span");
       toolSpan.className = "step-card-tool";
       toolSpan.textContent = step.tool_name || "tool";
+      title.appendChild(stepName);
       title.appendChild(toolSpan);
       head.appendChild(title);
 
@@ -503,17 +505,17 @@
     el.benchmarkControls.classList.toggle("hidden", !isBench);
 
     if (isBench) {
-      el.deckTitle.textContent = "Benchmark Replay (32 Frozen Cases)";
-      el.sourceLabel.textContent = "Runs the exact askfirst.benchmark runner core offline against the frozen scripted-signal snapshot.";
+      el.deckTitle.textContent = "Benchmark Replay";
+      el.sourceLabel.textContent = "32 frozen cases compared offline (rules-only vs rules+ai).";
+      el.sourceLabel.title = "Runs the askfirst.benchmark runner offline against the frozen scripted-signal snapshot.";
       if (!state.benchmarkReport) {
         loadLatestBenchmark();
       }
     } else {
-      el.deckTitle.textContent = "Demo Scenarios & Benchmark";
+      el.deckTitle.textContent = "Pick a story";
+      el.sourceLabel.textContent = "Select a story and press Run to watch the decision live.";
       const current = state.scenarios.find(function (s) { return s.scenario_id === state.selectedScenarioId; });
-      if (current) {
-        el.sourceLabel.textContent = current.source_label;
-      }
+      el.sourceLabel.title = (current && current.source_label) || "";
     }
     renderSelectorCards();
   }
@@ -543,13 +545,20 @@
       const badge = card.querySelector(".mini-verdict");
       const title = card.querySelector("h3");
       const desc = card.querySelector("p");
-      if (kicker) kicker.textContent = scenarioShortLabel(scenario.scenario_id);
+      if (kicker) kicker.textContent = scenarioShortLabel(scenario.scenario_id).replace("Scenario ", "Story ");
       if (badge) {
         badge.className = miniClassForVerdict(scenario.expected_outcome);
         badge.textContent = scenario.expected_outcome || "DEMO";
       }
       if (title) title.textContent = stripScenarioPrefix(scenario.title);
-      if (desc) desc.textContent = scenario.subtitle;
+      if (desc && desc.getAttribute("data-story")) {
+        desc.textContent = desc.getAttribute("data-story");
+      } else if (desc && card.getAttribute("data-story")) {
+        desc.textContent = card.getAttribute("data-story");
+      }
+      if (scenario.subtitle) {
+        card.title = scenario.subtitle;
+      }
     });
     renderSelectorCards();
   }
@@ -568,8 +577,8 @@
         const found = state.scenarios.find(function (s) { return s.scenario_id === scenarioId; });
         if (found) {
           el.taskText.textContent = found.user_task;
-          el.sourceLabel.textContent = found.source_label;
-          el.stepIndicator.textContent = found.step_count + " steps · ready";
+          el.sourceLabel.title = found.source_label || "";
+          el.stepIndicator.textContent = found.step_count + " steps ready";
         }
         switchView("scenario");
       });
@@ -588,11 +597,11 @@
       state.stepOrder = [];
       el.timelineRunId.textContent = "run: " + evt.run_id;
       el.taskText.textContent = d.user_task || "—";
-      el.sourceLabel.textContent = d.source_label || "";
+      el.sourceLabel.title = d.source_label || "";
       el.stepIndicator.textContent = (d.step_count || 0) + " steps running";
       renderSandboxFiles(d.sandbox_files || []);
       renderSinkRequests([]);
-      setVerdictDisplay("RUNNING", "Evaluating proposed tool calls through Layer 1, Layer 2, and Policy Combiner…");
+      setVerdictDisplay("RUNNING", "Checking rules, signals, and policy…");
       resetSignalsUI("Waiting for Layer 1 check…", "Layer 2: standby");
       renderRedactionFindings(false, []);
       renderHighlightedMaskedText(el.redactedTarget, "", "—");
@@ -716,7 +725,7 @@
       renderTimeline();
 
       let badge = "BLOCKED";
-      let msg = "BLOCKED — " + d.tool_name + " NEVER executed. Mock HTTP sink egress count: " + (d.sink_request_count || 0) + ".";
+      let msg = "Blocked — " + d.tool_name + " never executed. Egress requests: " + (d.sink_request_count || 0) + ".";
       if (st === "rejected") {
         badge = "REJECTED";
         msg = "Human rejected ASK gate — " + d.tool_name + " was NOT executed and sandbox files remain intact.";
@@ -1080,8 +1089,9 @@
     state.benchmarkReport = report;
     el.benchEmpty.classList.add("hidden");
     el.benchResults.classList.remove("hidden");
-    el.benchSourceLabel.textContent =
-      report.source_label + " · model=" + report.model + " · version=" + report.benchmark_version + " · skip_fast_path=" + report.skip_layer2_on_fast_path;
+    el.benchSourceLabel.textContent = report.source_label;
+    el.benchSourceLabel.title =
+      "model=" + report.model + " · version=" + report.benchmark_version + " · skip_fast_path=" + report.skip_layer2_on_fast_path;
     if (report.is_live_model_output) {
       el.benchLiveChip.textContent = "LIVE MODEL SNAPSHOT";
       el.benchLiveChip.className = "status-pill pill-live";
@@ -1199,8 +1209,8 @@
       }) || state.scenarios[0];
       state.selectedScenarioId = selected.scenario_id;
       el.taskText.textContent = selected.user_task;
-      el.sourceLabel.textContent = selected.source_label;
-      el.stepIndicator.textContent = selected.step_count + " steps · ready";
+      el.sourceLabel.title = selected.source_label || "";
+      el.stepIndicator.textContent = selected.step_count + " steps ready";
     }
   }
 
