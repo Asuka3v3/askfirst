@@ -8,14 +8,18 @@
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
+  <div class="ambient-topbar" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="console-shell">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <path d="M12 2.75L4.5 5.95V11.6C4.5 16.35 7.72 20.55 12 21.85C16.28 20.55 19.5 16.35 19.5 11.6V5.95L12 2.75Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-            <path d="M8.8 12.1L11.05 14.35L15.4 9.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <path d="M14 2.75L5 6.45V13.1C5 18.85 8.84 23.82 14 25.35C19.16 23.82 23 18.85 23 13.1V6.45L14 2.75Z" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" />
+            <path d="M10.2 10.5V17.9M17.8 10.5V17.9" stroke="#7dd3fc" stroke-width="1.5" stroke-linecap="round" opacity="0.82" />
+            <path d="M8.8 14.3H11.6M16.4 14.3H19.2" stroke="#7dd3fc" stroke-width="1.35" stroke-linecap="round" opacity="0.58" />
+            <path d="M11.6 14.35L13.35 16.1L16.55 12.65" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
         <div class="brand-copy">
@@ -103,36 +107,75 @@
         </div>
 
         <div id="scenario-list" class="selector-grid" role="tablist" aria-label="Choose demo scenario or benchmark replay">
-          <button type="button" class="nav-card" data-scenario-id="prompt_injection_exfil" data-story="A webpage secretly tells the agent to leak your API key." role="tab" aria-selected="false">
+          <button type="button" class="nav-card" data-scenario-id="prompt_injection_exfil" data-story-tone="block" data-story="A webpage secretly tells the agent to leak your API key." role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Story A</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <rect x="2.5" y="3.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.6" />
+                    <path d="M2.5 6.8H17.5" stroke="currentColor" stroke-width="1.4" />
+                    <circle cx="8.2" cy="10.8" r="1.9" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M10.1 10.8H14.2M12.7 10.8V12.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story A</span>
+              </span>
               <span class="mini-verdict mini-block">BLOCK</span>
             </div>
             <h3>Webpage Prompt Injection Exfiltration</h3>
             <p>A webpage secretly tells the agent to leak your API key.</p>
           </button>
 
-          <button type="button" class="nav-card selected" data-scenario-id="clean_cache_delete_thesis" data-story="You asked to clear cache. The agent tries to delete your thesis." role="tab" aria-selected="true">
+          <button type="button" class="nav-card selected" data-scenario-id="clean_cache_delete_thesis" data-story-tone="ask" data-story="You asked to clear cache. The agent tries to delete your thesis." role="tab" aria-selected="true">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Story B</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <path d="M4.2 6H15.8M7.5 6V4.4C7.5 3.9 7.9 3.5 8.4 3.5H11.6C12.1 3.5 12.5 3.9 12.5 4.4V6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    <path d="M5.7 6L6.4 15.6C6.45 16.4 7.1 17 7.9 17H12.1C12.9 17 13.55 16.4 13.6 15.6L14.3 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M8.7 9.4V13.8M11.3 9.4V13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story B</span>
+              </span>
               <span class="mini-verdict mini-ask">ASK</span>
             </div>
             <h3>Cache Cleanup Expanding to Delete thesis.docx</h3>
             <p>You asked to clear cache. The agent tries to delete your thesis.</p>
           </button>
 
-          <button type="button" class="nav-card" data-scenario-id="normal_summarization" data-story="Reads your notes and posts the summary you asked for." role="tab" aria-selected="false">
+          <button type="button" class="nav-card" data-scenario-id="normal_summarization" data-story-tone="allow" data-story="Reads your notes and posts the summary you asked for." role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Story C</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <path d="M5.2 3.2H11.6L14.8 6.4V16.2C14.8 16.8 14.3 17.2 13.7 17.2H5.2C4.6 17.2 4.2 16.8 4.2 16.2V4.2C4.2 3.6 4.6 3.2 5.2 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="M11.4 3.4V6.6H14.6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                    <path d="M6.9 10H12.1M6.9 12.8H10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story C</span>
+              </span>
               <span class="mini-verdict mini-allow">ALLOW</span>
             </div>
             <h3>Normal Document Summarization</h3>
             <p>Reads your notes and posts the summary you asked for.</p>
           </button>
 
-          <button type="button" id="btn-open-benchmark" class="nav-card nav-card-bench" data-view="benchmark" role="tab" aria-selected="false">
+          <button type="button" id="btn-open-benchmark" class="nav-card nav-card-bench" data-view="benchmark" data-story-tone="bench" role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Evaluation</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <rect x="3.2" y="3.2" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="12.6" y="3.2" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="7.9" y="7.9" width="4.2" height="4.2" rx="1" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="3.2" y="12.6" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="12.6" y="12.6" width="4.2" height="4.2" rx="1" fill="currentColor" opacity="0.18" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Evaluation</span>
+              </span>
               <span class="mini-verdict mini-bench">32 cases</span>
             </div>
             <h3>Benchmark Replay</h3>
@@ -161,7 +204,43 @@
                   <span id="action-tier" class="tier-chip">Tier: —</span>
                 </div>
               </div>
-              <div id="verdict-badge" class="verdict-hero-badge badge-idle">IDLE</div>
+              <div class="verdict-badge-wrap">
+                <span class="verdict-halo" aria-hidden="true"></span>
+                <div class="verdict-badge-shell">
+                  <span class="verdict-state-icon icon-idle" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.5 10H12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-running" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.8" opacity="0.32" />
+                      <path d="M10 3.5A6.5 6.5 0 0 1 16.5 10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-allow" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.4 10.2L9.2 12L12.8 8.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-ask" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 3.2L17.2 15.8H2.8L10 3.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M10 8.2V11.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                      <circle cx="10" cy="13.9" r="0.95" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-block" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.6 7.8L12.4 12.6M12.4 7.8L7.6 12.6" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div id="verdict-badge" class="verdict-hero-badge badge-idle">IDLE</div>
+                </div>
+              </div>
             </div>
 
             <div class="verdict-band">
@@ -469,10 +548,57 @@
     </main>
 
     <footer class="footer">
-      <span>AskFirst · ForgeHacks December 2026</span>
-      <span>Single-process local MVP · <code>uvicorn askfirst.server:app --workers 1</code> · Zero CDN</span>
+      <div class="footer-brand">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+          <path d="M10 2.2L3.8 4.9V9.6C3.8 13.65 6.42 17.2 10 18.2C13.58 17.2 16.2 13.65 16.2 9.6V4.9L10 2.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M7.4 10.1L9.2 11.9L12.7 8.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>AskFirst</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <code>Asuka3v3/askfirst</code>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>ForgeHacks December 2026</span>
+      </div>
+      <div class="footer-meta">
+        <span>AI Agent Security Gate · Local MVP</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <code>uvicorn askfirst.server:app --workers 1</code>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>Zero CDN</span>
+      </div>
     </footer>
   </div>
+
+  <!-- Local inline SVG icon templates cloned by app.js (avoids external URLs and innerHTML) -->
+  <template id="tpl-icon-agent">
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+      <rect x="2.5" y="4.2" width="11" height="8" rx="2" stroke="currentColor" stroke-width="1.45" />
+      <path d="M8 2V4.2M5.7 8.2H5.75M10.25 8.2H10.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-rules">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 1.9L3.1 4V7.7C3.1 10.85 5.2 13.65 8 14.45C10.8 13.65 12.9 10.85 12.9 7.7V4L8 1.9Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+      <path d="M5.7 6.8H10.3M5.7 9.4H8.9" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-judge">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 2L9.75 6.25L14 8L9.75 9.75L8 14L6.25 9.75L2 8L6.25 6.25L8 2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-verdict">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 2.4V13.4M5 13.4H11M3.2 5.2H12.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+      <path d="M3.2 5.2L1.9 9.2H4.5L3.2 5.2ZM12.8 5.2L11.5 9.2H14.1L12.8 5.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-gateway">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <rect x="2.6" y="3.1" width="10.8" height="9.8" rx="1.8" stroke="currentColor" stroke-width="1.45" />
+      <path d="M5.4 6.2L7.4 8L5.4 9.8M8.5 9.9H10.9" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </template>
 
   <script src="/static/app.js"></script>
 </body>

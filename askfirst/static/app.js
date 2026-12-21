@@ -241,7 +241,7 @@
   function resetSignalsUI(message, statusLabel) {
     el.driftScoreValue.textContent = "—";
     el.driftFill.style.width = "0%";
-    el.driftFill.style.backgroundColor = "var(--allow)";
+    el.driftFill.style.backgroundColor = "var(--color-allow-solid)";
     el.sigIntent.textContent = "—";
     el.sigIntent.className = "signal-val";
     el.sigInjection.textContent = "—";
@@ -264,11 +264,11 @@
     el.driftScoreValue.textContent = score.toFixed(2);
     el.driftFill.style.width = (score * 100).toFixed(0) + "%";
     if (score >= state.thresholds.drift_block) {
-      el.driftFill.style.backgroundColor = "var(--block)";
+      el.driftFill.style.backgroundColor = "var(--color-block-solid)";
     } else if (score >= state.thresholds.drift_ask) {
-      el.driftFill.style.backgroundColor = "var(--ask)";
+      el.driftFill.style.backgroundColor = "var(--color-ask-solid)";
     } else {
-      el.driftFill.style.backgroundColor = "var(--allow)";
+      el.driftFill.style.backgroundColor = "var(--color-allow-solid)";
     }
 
     el.sigIntent.textContent = signals.intent_relation || "—";
@@ -396,6 +396,14 @@
     return state.steps.get(stepId);
   }
 
+  function cloneIconTemplate(iconKey) {
+    const tpl = document.getElementById("tpl-icon-" + iconKey);
+    if (tpl && tpl.content && tpl.content.firstElementChild) {
+      return tpl.content.firstElementChild.cloneNode(true);
+    }
+    return null;
+  }
+
   function renderTimeline() {
     clearNode(el.stepTimeline);
     if (state.stepOrder.length === 0) {
@@ -408,6 +416,13 @@
       return;
     }
 
+    const stageIconMap = {
+      layer1: "rules",
+      layer2: "judge",
+      verdict: "verdict",
+      gateway: "gateway",
+    };
+
     state.stepOrder.forEach(function (stepId) {
       const step = state.steps.get(stepId);
       const card = document.createElement("div");
@@ -417,11 +432,17 @@
       head.className = "step-card-head";
       const title = document.createElement("span");
       title.className = "step-card-title";
+      const agentIconWrap = document.createElement("span");
+      agentIconWrap.className = "agent-step-icon";
+      agentIconWrap.setAttribute("aria-hidden", "true");
+      const agentSvg = cloneIconTemplate("agent");
+      if (agentSvg) agentIconWrap.appendChild(agentSvg);
       const stepName = document.createElement("span");
       stepName.textContent = step.step_id;
       const toolSpan = document.createElement("span");
       toolSpan.className = "step-card-tool";
       toolSpan.textContent = step.tool_name || "tool";
+      title.appendChild(agentIconWrap);
       title.appendChild(stepName);
       title.appendChild(toolSpan);
       head.appendChild(title);
@@ -436,20 +457,23 @@
 
       const ul = document.createElement("ul");
       ul.className = "stage-list";
+      ul.setAttribute("data-verdict", step.verdict ? step.verdict.toLowerCase() : "pending");
       ["layer1", "layer2", "verdict", "gateway"].forEach(function (key) {
         const st = step.stages[key];
         const li = document.createElement("li");
         li.className = "stage-item state-" + st.state;
-        const dot = document.createElement("span");
-        dot.className = "stage-dot";
-        dot.setAttribute("aria-hidden", "true");
+        const node = document.createElement("span");
+        node.className = "stage-node";
+        node.setAttribute("aria-hidden", "true");
+        const iconSvg = cloneIconTemplate(stageIconMap[key] || "rules");
+        if (iconSvg) node.appendChild(iconSvg);
         const name = document.createElement("span");
         name.className = "stage-name";
         name.textContent = st.label;
         const detail = document.createElement("span");
         detail.className = "stage-detail";
         detail.textContent = st.detail;
-        li.appendChild(dot);
+        li.appendChild(node);
         li.appendChild(name);
         li.appendChild(detail);
         ul.appendChild(li);
@@ -808,6 +832,7 @@
       const delta = document.createElement("span");
       const improved = item.higherBetter ? deltaPp > 0.01 : deltaPp < -0.01;
       const worsened = item.higherBetter ? deltaPp < -0.01 : deltaPp > 0.01;
+      card.setAttribute("data-kpi-tone", improved ? "good" : (worsened ? "warn" : "neutral"));
       delta.className = "kpi-delta " + (improved ? "delta-good" : (worsened ? "delta-warn" : "delta-neutral"));
       delta.textContent = (deltaPp >= 0 ? "+" : "") + deltaPp.toFixed(1) + "pp";
       row.appendChild(big);
@@ -921,6 +946,14 @@
     const tbody = document.createElement("tbody");
     const colTotals = { ALLOW: 0, ASK: 0, BLOCK: 0 };
     let grandTotal = 0;
+    let maxCell = 1;
+
+    order.forEach(function (exp) {
+      order.forEach(function (pred) {
+        const val = (matrix[exp] && matrix[exp][pred]) || 0;
+        if (val > maxCell) maxCell = val;
+      });
+    });
 
     order.forEach(function (exp) {
       const tr = document.createElement("tr");
@@ -938,8 +971,16 @@
 
         const td = document.createElement("td");
         td.className = "matrix-cell";
-        if (count > 0 && exp === pred) td.classList.add("diag-hit");
-        else if (count > 0) td.classList.add("off-miss");
+        if (count === 0) {
+          td.classList.add("heat-zero");
+        } else {
+          const level = Math.max(1, Math.min(4, Math.ceil((count / maxCell) * 4)));
+          if (exp === pred) {
+            td.classList.add("diag-hit", "heat-hit-" + level);
+          } else {
+            td.classList.add("off-miss", "heat-miss-" + level);
+          }
+        }
         td.textContent = String(count);
         tr.appendChild(td);
       });
@@ -970,6 +1011,25 @@
 
     table.appendChild(tbody);
     el.benchMatrixContainer.appendChild(table);
+
+    const legend = document.createElement("div");
+    legend.className = "matrix-legend";
+    [
+      { cls: "legend-hit", label: "Exact match intensity (0 → " + maxCell + ")" },
+      { cls: "legend-miss", label: "Mismatch intensity" },
+    ].forEach(function (lg) {
+      const grp = document.createElement("span");
+      grp.className = "legend-group";
+      const sw = document.createElement("span");
+      sw.className = "legend-swatch " + lg.cls;
+      sw.setAttribute("aria-hidden", "true");
+      const tx = document.createElement("span");
+      tx.textContent = lg.label;
+      grp.appendChild(sw);
+      grp.appendChild(tx);
+      legend.appendChild(grp);
+    });
+    el.benchMatrixContainer.appendChild(legend);
 
     // Compact live-computed summary strip beneath the 3x3 matrix
     const diagHits = order.reduce(function (acc, d) {
