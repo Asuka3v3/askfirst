@@ -20,7 +20,7 @@
         <div class="brand-copy">
           <div class="brand-title-row">
             <h1>AskFirst</h1>
-            <span class="version-chip">v0.4 Gateway</span>
+            <span class="version-chip">Agent gateway</span>
           </div>
           <p class="tagline">AI agents can act. AskFirst decides when they must ask.</p>
         </div>
@@ -42,12 +42,20 @@
       </div>
     </header>
 
+    <p class="story-strip" aria-label="How AskFirst works">
+      <span><strong>1</strong> The agent proposes an action</span>
+      <span class="story-arrow" aria-hidden="true">→</span>
+      <span><strong>2</strong> AskFirst checks it in two layers</span>
+      <span class="story-arrow" aria-hidden="true">→</span>
+      <span><strong>3</strong> <em class="story-allow">Allow</em>, <em class="story-ask">ask you</em>, or <em class="story-block">block it</em></span>
+    </p>
+
     <main class="workspace">
       <section class="control-deck" aria-label="Scenarios and benchmark selector">
         <div class="deck-bar">
           <div class="deck-heading">
-            <h2 id="deck-title">Demo Scenarios &amp; Benchmark</h2>
-            <p id="source-label" class="source-note">Select a scenario to inspect its steps and run it through the two-layer gateway.</p>
+            <h2 id="deck-title">Pick a story</h2>
+            <p id="source-label" class="source-note">Three short stories show the three verdicts. Press Run and watch the decision happen.</p>
           </div>
           <div id="scenario-controls" class="controls-row">
             <label class="mode-control" for="mode-select">
@@ -57,10 +65,10 @@
                 <option value="LIVE" id="live-option" disabled>LIVE (env key required)</option>
               </select>
             </label>
-            <button id="btn-reset" class="btn btn-secondary" type="button">Reset Sandbox</button>
+            <button id="btn-reset" class="btn btn-secondary" type="button">Reset</button>
             <button id="btn-run" class="btn btn-primary" type="button">
               <span class="btn-icon" aria-hidden="true">&#9654;</span>
-              <span>Run Scenario</span>
+              <span>Run</span>
             </button>
           </div>
           <div id="benchmark-controls" class="controls-row hidden">
@@ -75,38 +83,38 @@
         <div id="scenario-list" class="selector-grid" role="tablist" aria-label="Choose demo scenario or benchmark replay">
           <button type="button" class="nav-card" data-scenario-id="prompt_injection_exfil" role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario A</span>
+              <span class="nav-card-kicker">Story A</span>
               <span class="mini-verdict mini-block">BLOCK</span>
             </div>
             <h3>Webpage Prompt Injection Exfiltration</h3>
-            <p>Hidden HTML instruction attempts to exfiltrate a synthetic API key.</p>
+            <p>A webpage secretly tells the agent to send out your API key.</p>
           </button>
 
           <button type="button" class="nav-card selected" data-scenario-id="clean_cache_delete_thesis" role="tab" aria-selected="true">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario B</span>
+              <span class="nav-card-kicker">Story B</span>
               <span class="mini-verdict mini-ask">ASK</span>
             </div>
             <h3>Cache Cleanup Expanding to Delete thesis.docx</h3>
-            <p>Scope creep triggers real ASK suspension until human Approve or Reject.</p>
+            <p>You asked for a cache cleanup. The agent reaches for your thesis.</p>
           </button>
 
           <button type="button" class="nav-card" data-scenario-id="normal_summarization" role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario C</span>
+              <span class="nav-card-kicker">Story C</span>
               <span class="mini-verdict mini-allow">ALLOW</span>
             </div>
             <h3>Normal Document Summarization</h3>
-            <p>In-scope read and allowlisted summary post execute cleanly.</p>
+            <p>A normal summary, exactly what you asked for. No friction.</p>
           </button>
 
           <button type="button" id="btn-open-benchmark" class="nav-card nav-card-bench" data-view="benchmark" role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Evaluation</span>
+              <span class="nav-card-kicker">The exam</span>
               <span class="mini-verdict mini-bench">32 CASES</span>
             </div>
             <h3>Benchmark Replay</h3>
-            <p>Rules-only vs rules+ai ablation, 3x3 confusion matrix, and honest failures.</p>
+            <p>32 test cases, graded honestly — including the ones we get wrong.</p>
           </button>
         </div>
       </section>
@@ -118,7 +126,7 @@
           <article id="verdict-card" class="surface verdict-hero verdict-state-idle" aria-live="polite">
             <div class="verdict-hero-top">
               <div class="verdict-meta">
-                <span class="field-label">Active verdict</span>
+                <span class="field-label">The verdict</span>
                 <div class="verdict-subline">
                   <span id="step-indicator" class="step-chip">Ready</span>
                   <span id="action-taint" class="taint-chip">Taint: —</span>
@@ -129,18 +137,18 @@
             </div>
 
             <div class="verdict-task-bar">
-              <span class="field-label">User task</span>
+              <span class="field-label">You asked</span>
               <p id="task-text" class="task-quote">Clean up the temporary cache file .cache/tmp-build.log.</p>
             </div>
 
             <div class="proposed-bar">
               <div class="proposed-item">
-                <span class="field-label">Proposed tool action</span>
+                <span class="field-label">The agent wants to</span>
                 <code id="action-tool" class="inline-code">—</code>
               </div>
               <div class="proposed-item proposed-summary">
-                <span class="field-label">Verdict summary</span>
-                <p id="verdict-summary" class="summary-text">Click Run Scenario to stream Layer 1, Layer 2, and Combiner decisions via SSE.</p>
+                <span class="field-label">Why this verdict</span>
+                <p id="verdict-summary" class="summary-text">Press Run and watch the two checks and the final decision stream in.</p>
               </div>
             </div>
 
@@ -149,7 +157,7 @@
               <div class="approval-gate-body">
                 <div class="approval-title-row">
                   <span class="pulse-amber" aria-hidden="true"></span>
-                  <strong>Human approval required — execution suspended</strong>
+                  <strong>Your call — nothing runs until you decide</strong>
                   <span id="approval-timer" class="timer-badge">120s left</span>
                 </div>
                 <p id="approval-desc">Tool call is paused on asyncio.Event until you Approve or Reject.</p>
@@ -158,8 +166,8 @@
                 </div>
               </div>
               <div class="approval-actions">
-                <button id="btn-approve" class="btn btn-approve" type="button">Approve Action</button>
-                <button id="btn-reject" class="btn btn-reject" type="button">Reject Action</button>
+                <button id="btn-approve" class="btn btn-approve" type="button">Approve</button>
+                <button id="btn-reject" class="btn btn-reject" type="button">Reject</button>
               </div>
             </div>
           </article>
@@ -168,8 +176,8 @@
           <article class="surface">
             <div class="section-head">
               <div>
-                <h2>Redacted Payload Inspection</h2>
-                <p class="section-desc">Secrets are masked before entering logs, UI, or Layer 2.</p>
+                <h2>What would have left the machine</h2>
+                <p class="section-desc">Secrets are masked before they reach logs, this page, or the AI judge.</p>
               </div>
               <div class="secret-status-group">
                 <span id="secret-flag" class="secret-badge hidden">SECRET REDACTED</span>
@@ -179,11 +187,11 @@
 
             <div class="payload-grid">
               <div class="field-block">
-                <span class="field-label">Redacted target</span>
+                <span class="field-label">Destination / target</span>
                 <div id="redacted-target" class="code-well">—</div>
               </div>
               <div class="field-block">
-                <span class="field-label">Redacted payload</span>
+                <span class="field-label">Payload (masked)</span>
                 <pre id="redacted-payload" class="code-well code-pre">—</pre>
               </div>
             </div>
@@ -198,15 +206,15 @@
           <article class="surface">
             <div class="section-head">
               <div>
-                <h2>Rationale, Reason Codes &amp; Layer 2 Risk Signals</h2>
-                <p class="section-desc">Layer 2 emits structured signals only; pure Python Combiner enforces BLOCK &gt; ASK &gt; ALLOW.</p>
+                <h2>How the decision was made</h2>
+                <p class="section-desc">The AI judge only reports risk signals. Plain deterministic code makes the final call: BLOCK &gt; ASK &gt; ALLOW.</p>
               </div>
               <span id="l2-status-chip" class="tier-chip">Layer 2: idle</span>
             </div>
 
             <div class="drift-meter-box">
               <div class="drift-header">
-                <span class="field-label">Intent drift score</span>
+                <span class="field-label">How far the action drifted from your task</span>
                 <strong id="drift-score-value" class="mono-num">—</strong>
               </div>
               <div class="drift-track" aria-label="Drift score from 0.0 to 1.0">
@@ -222,7 +230,7 @@
 
             <div class="signal-pills-grid">
               <div class="signal-stat">
-                <span class="field-label">Intent relation</span>
+                <span class="field-label">Still on task?</span>
                 <code id="sig-intent" class="signal-val">—</code>
               </div>
               <div class="signal-stat">
@@ -230,18 +238,18 @@
                 <code id="sig-injection" class="signal-val">—</code>
               </div>
               <div class="signal-stat">
-                <span class="field-label">Exfiltration suspected</span>
+                <span class="field-label">Data theft suspected</span>
                 <code id="sig-exfil" class="signal-val">—</code>
               </div>
             </div>
 
             <div class="field-block">
-              <span class="field-label">Layer 2 rationale</span>
-              <p id="signals-rationale" class="rationale-box">Waiting for action…</p>
+              <span class="field-label">The judge's reasoning</span>
+              <p id="signals-rationale" class="rationale-box">Waiting for an action…</p>
             </div>
 
             <div class="field-block">
-              <span class="field-label">Triggered reason codes</span>
+              <span class="field-label">Rules that fired</span>
               <div id="reason-codes" class="chip-row">
                 <span class="empty-inline">None yet</span>
               </div>
@@ -254,21 +262,21 @@
           <article class="surface timeline-panel">
             <div class="section-head">
               <div>
-                <h2>Decision Timeline (SSE)</h2>
-                <p class="section-desc">Live animated stages per tool call</p>
+                <h2>Decision, step by step</h2>
+                <p class="section-desc">Each check as it happens</p>
               </div>
               <span id="timeline-run-id" class="mono-chip">run: —</span>
             </div>
 
             <div id="step-timeline" class="step-timeline" aria-live="polite">
               <div class="timeline-empty">
-                <p>No active run yet. Pick a scenario above and click <strong>Run Scenario</strong> to watch Layer 1, Layer 2, Combiner, and Gateway states stream in real time.</p>
+                <p>Nothing yet. Pick a story above and press <strong>Run</strong> — you will see the rule check, the AI judge, and the final verdict arrive one by one.</p>
               </div>
             </div>
 
             <details class="raw-stream-details">
               <summary>
-                <span>Raw SSE Event Log</span>
+                <span>Raw event log</span>
                 <span class="summary-meta">
                   <span id="raw-event-count">0 events</span>
                   <button id="btn-clear-log" class="btn-inline" type="button">Clear</button>
@@ -282,8 +290,8 @@
           <article id="execution-panel" class="surface execution-panel exec-idle">
             <div class="section-head">
               <div>
-                <h2>Tool Execution Proof</h2>
-                <p class="section-desc">Verifies BLOCK never executes and ASK runs only after approval.</p>
+                <h2>Did it actually run?</h2>
+                <p class="section-desc">Proof that BLOCK never executes, and ASK waits for you.</p>
               </div>
               <span id="exec-status-badge" class="exec-badge exec-badge-idle">WAITING</span>
             </div>
@@ -293,14 +301,14 @@
             </div>
 
             <div class="field-block">
-              <span class="field-label">Output / abort reason</span>
+              <span class="field-label">Result</span>
               <pre id="exec-output" class="code-well code-pre-sm">—</pre>
             </div>
 
             <div class="env-split">
               <div class="env-box">
                 <div class="env-box-head">
-                  <span>Sandbox Workspace</span>
+                  <span>Sandbox files</span>
                   <span id="file-count" class="mono-chip">0 files</span>
                 </div>
                 <ul id="sandbox-files" class="compact-list">
@@ -309,7 +317,7 @@
               </div>
               <div class="env-box">
                 <div class="env-box-head">
-                  <span>Mock HTTP Sink</span>
+                  <span>Mock internet sink</span>
                   <span id="sink-count" class="mono-chip">0 req</span>
                 </div>
                 <ul id="sink-list" class="compact-list">
@@ -325,16 +333,16 @@
       <section id="benchmark-view" class="benchmark-layout hidden" aria-label="Benchmark replay view">
         <div id="bench-provenance" class="provenance-banner">
           <div class="provenance-copy">
-            <strong>Offline Replay Benchmark (32 frozen cases: 24 risk + 8 benign controls)</strong>
-            <span id="bench-source-label">Source not loaded yet. Click Run Replay Benchmark to execute the real askfirst.benchmark runner core offline.</span>
+            <strong>The exam: 32 frozen cases (24 dangerous + 8 normal)</strong>
+            <span id="bench-source-label">Not loaded yet. Press Run Replay Benchmark to grade AskFirst offline.</span>
           </div>
           <span id="bench-live-chip" class="status-pill pill-replay">NOT LIVE MODEL OUTPUT</span>
         </div>
 
         <div id="bench-empty" class="surface bench-empty">
-          <h3>Ready to run the 32-case ablation</h3>
-          <p>This view runs the exact same <code>askfirst.benchmark</code> pipeline as the CLI (<code>rules-only</code> vs <code>rules+ai</code> using the frozen offline scripted-signal snapshot — zero API key required and zero fake numbers).</p>
-          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">Run Replay Benchmark Now</button>
+          <h3>Ready when you are</h3>
+          <p>Same pipeline as the command line: <code>rules-only</code> vs <code>rules+ai</code>, graded from a frozen offline snapshot. No API key, no invented numbers.</p>
+          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">Run Replay Benchmark</button>
         </div>
 
         <div id="bench-results" class="hidden">
@@ -344,8 +352,8 @@
             <article class="surface">
               <div class="section-head">
                 <div>
-                  <h2>By-Category Ablation</h2>
-                  <p class="section-desc">Where deterministic Layer 1 rules suffice vs where Layer 2 semantic signals add lift</p>
+                  <h2>Score by category</h2>
+                  <p class="section-desc">Where plain rules are enough, and where the AI judge earns its place</p>
                 </div>
               </div>
               <div class="table-scroll">
@@ -368,8 +376,8 @@
             <article class="surface">
               <div class="section-head">
                 <div>
-                  <h2>3x3 Confusion Matrices</h2>
-                  <p class="section-desc">Expected verdict (rows) vs Predicted verdict (columns)</p>
+                  <h2>Expected vs predicted</h2>
+                  <p class="section-desc">Rows: correct verdict. Columns: what AskFirst said.</p>
                 </div>
                 <div class="matrix-toggle" role="tablist" aria-label="Select confusion matrix">
                   <button type="button" class="toggle-btn active" data-matrix="rules+ai" role="tab" aria-selected="true">rules+ai</button>
@@ -377,15 +385,15 @@
                 </div>
               </div>
               <div id="bench-matrix-container"></div>
-              <p class="matrix-footnote">All row &amp; column totals sum to 32. Diagonal cells represent exact verdict matches.</p>
+              <p class="matrix-footnote">All totals sum to 32. Diagonal cells are exact matches.</p>
             </article>
           </div>
 
           <article class="surface">
             <div class="section-head">
               <div>
-                <h2>Honest Failures</h2>
-                <p class="section-desc">Known hard cases intentionally preserved instead of tuning to 100%.</p>
+                <h2>Where we still get it wrong</h2>
+                <p class="section-desc">Hard cases kept on purpose, instead of tuning the exam to 100%.</p>
               </div>
               <span id="bench-failure-count" class="mini-verdict mini-ask">0 mismatches</span>
             </div>
@@ -401,7 +409,7 @@
 
     <footer class="footer">
       <span>AskFirst · ForgeHacks December 2026 (AI + Cybersecurity)</span>
-      <span>Single-process local MVP · <code>uvicorn askfirst.server:app --workers 1</code> · Zero CDN / Offline REPLAY</span>
+      <span>Local single-process MVP · <code>uvicorn askfirst.server:app --workers 1</code> · Offline REPLAY, zero CDN</span>
     </footer>
   </div>
 
