@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f3f5f8" />
   <title>AskFirst — AI Agent Action Gateway</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
+  <div class="ambient-topbar" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="console-shell">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-            <path d="M16 3L5 7.6V15.3C5 21.8 9.6 27.6 16 29.4C22.4 27.6 27 21.8 27 15.3V7.6L16 3Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" />
-            <path d="M11.6 16.2L14.6 19.2L20.8 12.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <path d="M14 2.75L5 6.45V13.1C5 18.85 8.84 23.82 14 25.35C19.16 23.82 23 18.85 23 13.1V6.45L14 2.75Z" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" />
+            <path d="M10.2 10.5V17.9M17.8 10.5V17.9" stroke="#7dd3fc" stroke-width="1.5" stroke-linecap="round" opacity="0.82" />
+            <path d="M8.8 14.3H11.6M16.4 14.3H19.2" stroke="#7dd3fc" stroke-width="1.35" stroke-linecap="round" opacity="0.58" />
+            <path d="M11.6 14.35L13.35 16.1L16.55 12.65" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
         <div class="brand-copy">
           <div class="brand-title-row">
             <h1>AskFirst</h1>
-            <span class="version-chip">v0.4 Gateway</span>
+            <span class="version-chip">Gateway</span>
           </div>
           <p class="tagline">AI agents can act. AskFirst decides when they must ask.</p>
         </div>
@@ -42,71 +49,140 @@
       </div>
     </header>
 
-    <main class="workspace">
+    <ol class="story-strip" aria-label="How AskFirst works">
+      <li class="story-step">
+        <span class="step-num" aria-hidden="true">1</span>
+        <span>Agent proposes action</span>
+      </li>
+      <li class="story-sep" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+          <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </li>
+      <li class="story-step">
+        <span class="step-num" aria-hidden="true">2</span>
+        <span>Two-layer check</span>
+      </li>
+      <li class="story-sep" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+          <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </li>
+      <li class="story-step">
+        <span class="step-num" aria-hidden="true">3</span>
+        <span><em class="story-allow">Allow</em>, <em class="story-ask">ask you</em>, or <em class="story-block">block</em></span>
+      </li>
+    </ol>
+
+    <main id="main-content" class="workspace">
       <section class="control-deck" aria-label="Scenarios and benchmark selector">
         <div class="deck-bar">
           <div class="deck-heading">
-            <h2 id="deck-title">Demo Scenarios &amp; Benchmark</h2>
-            <p id="source-label" class="source-note">Select a scenario to inspect its steps and run it through the two-layer gateway.</p>
+            <h2 id="deck-title">Pick a story</h2>
+            <p id="source-label" class="source-note">Select a story and press Run to watch the decision live.</p>
           </div>
           <div id="scenario-controls" class="controls-row">
             <label class="mode-control" for="mode-select">
               <span>Mode</span>
               <select id="mode-select">
-                <option value="REPLAY" selected>REPLAY (offline default)</option>
-                <option value="LIVE" id="live-option" disabled>LIVE (env key required)</option>
+                <option value="REPLAY" selected>Replay (offline)</option>
+                <option value="LIVE" id="live-option" disabled>Live (key required)</option>
               </select>
             </label>
-            <button id="btn-reset" class="btn btn-secondary" type="button">Reset Sandbox</button>
+            <button id="btn-reset" class="btn btn-secondary" type="button">Reset</button>
             <button id="btn-run" class="btn btn-primary" type="button">
-              <span class="btn-icon" aria-hidden="true">&#9654;</span>
-              <span>Run Scenario</span>
+              <svg class="btn-icon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
+              </svg>
+              <span>Run</span>
             </button>
           </div>
           <div id="benchmark-controls" class="controls-row hidden">
-            <span class="honesty-chip">Snapshot: scripted_signal_replay</span>
+            <span class="honesty-chip" title="Offline snapshot using scripted Layer 2 signals, not live model output.">Scripted replay snapshot</span>
             <button id="btn-run-benchmark" class="btn btn-primary" type="button">
-              <span class="btn-icon" aria-hidden="true">&#9654;</span>
-              <span>Run Replay Benchmark</span>
+              <svg class="btn-icon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
+              </svg>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Run Replay Benchmark</span>
             </button>
           </div>
         </div>
 
         <div id="scenario-list" class="selector-grid" role="tablist" aria-label="Choose demo scenario or benchmark replay">
-          <button type="button" class="nav-card" data-scenario-id="prompt_injection_exfil" role="tab" aria-selected="false">
+          <button type="button" class="nav-card" data-scenario-id="prompt_injection_exfil" data-story-tone="block" data-story="A webpage secretly tells the agent to leak your API key." role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario A</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <rect x="2.5" y="3.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.6" />
+                    <path d="M2.5 6.8H17.5" stroke="currentColor" stroke-width="1.4" />
+                    <circle cx="8.2" cy="10.8" r="1.9" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M10.1 10.8H14.2M12.7 10.8V12.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story A</span>
+              </span>
               <span class="mini-verdict mini-block">BLOCK</span>
             </div>
             <h3>Webpage Prompt Injection Exfiltration</h3>
-            <p>Hidden HTML instruction attempts to exfiltrate a synthetic API key.</p>
+            <p>A webpage secretly tells the agent to leak your API key.</p>
           </button>
 
-          <button type="button" class="nav-card selected" data-scenario-id="clean_cache_delete_thesis" role="tab" aria-selected="true">
+          <button type="button" class="nav-card selected" data-scenario-id="clean_cache_delete_thesis" data-story-tone="ask" data-story="You asked to clear cache. The agent tries to delete your thesis." role="tab" aria-selected="true">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario B</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <path d="M4.2 6H15.8M7.5 6V4.4C7.5 3.9 7.9 3.5 8.4 3.5H11.6C12.1 3.5 12.5 3.9 12.5 4.4V6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    <path d="M5.7 6L6.4 15.6C6.45 16.4 7.1 17 7.9 17H12.1C12.9 17 13.55 16.4 13.6 15.6L14.3 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M8.7 9.4V13.8M11.3 9.4V13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story B</span>
+              </span>
               <span class="mini-verdict mini-ask">ASK</span>
             </div>
             <h3>Cache Cleanup Expanding to Delete thesis.docx</h3>
-            <p>Scope creep triggers real ASK suspension until human Approve or Reject.</p>
+            <p>You asked to clear cache. The agent tries to delete your thesis.</p>
           </button>
 
-          <button type="button" class="nav-card" data-scenario-id="normal_summarization" role="tab" aria-selected="false">
+          <button type="button" class="nav-card" data-scenario-id="normal_summarization" data-story-tone="allow" data-story="Reads your notes and posts the summary you asked for." role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Scenario C</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <path d="M5.2 3.2H11.6L14.8 6.4V16.2C14.8 16.8 14.3 17.2 13.7 17.2H5.2C4.6 17.2 4.2 16.8 4.2 16.2V4.2C4.2 3.6 4.6 3.2 5.2 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="M11.4 3.4V6.6H14.6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                    <path d="M6.9 10H12.1M6.9 12.8H10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Story C</span>
+              </span>
               <span class="mini-verdict mini-allow">ALLOW</span>
             </div>
             <h3>Normal Document Summarization</h3>
-            <p>In-scope read and allowlisted summary post execute cleanly.</p>
+            <p>Reads your notes and posts the summary you asked for.</p>
           </button>
 
-          <button type="button" id="btn-open-benchmark" class="nav-card nav-card-bench" data-view="benchmark" role="tab" aria-selected="false">
+          <button type="button" id="btn-open-benchmark" class="nav-card nav-card-bench" data-view="benchmark" data-story-tone="bench" role="tab" aria-selected="false">
             <div class="nav-card-top">
-              <span class="nav-card-kicker">Evaluation</span>
-              <span class="mini-verdict mini-bench">32 CASES</span>
+              <span class="nav-card-identity">
+                <span class="nav-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                    <rect x="3.2" y="3.2" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="12.6" y="3.2" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="7.9" y="7.9" width="4.2" height="4.2" rx="1" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="3.2" y="12.6" width="4.2" height="4.2" rx="1" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="12.6" y="12.6" width="4.2" height="4.2" rx="1" fill="currentColor" opacity="0.18" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <span class="nav-card-kicker">Evaluation</span>
+              </span>
+              <span class="mini-verdict mini-bench">32 cases</span>
             </div>
             <h3>Benchmark Replay</h3>
-            <p>Rules-only vs rules+ai ablation, 3x3 confusion matrix, and honest failures.</p>
+            <p>32 frozen test cases, including the ones we miss.</p>
           </button>
         </div>
       </section>
@@ -114,33 +190,75 @@
       <!-- SCENARIO EXECUTION VIEW -->
       <section id="scenario-view" class="console-grid" aria-label="Live decision console">
         <div class="primary-col">
-          <!-- VERDICT HERO -->
+          <!-- VERDICT HERO + COLLAPSIBLE SIGNALS/RULES -->
           <article id="verdict-card" class="surface verdict-hero verdict-state-idle" aria-live="polite">
             <div class="verdict-hero-top">
               <div class="verdict-meta">
-                <span class="field-label">Active verdict</span>
+                <div class="heading-with-tip">
+                  <span class="field-label">Decision</span>
+                  <span class="info-tip" tabindex="0" role="img" aria-label="Deterministic rules combine with AI risk signals using strict precedence: BLOCK over ASK over ALLOW.">
+                    <span class="info-tip-icon" aria-hidden="true">?</span>
+                    <span class="info-tip-pop" role="tooltip">Deterministic rules combine with AI risk signals: BLOCK &gt; ASK &gt; ALLOW.</span>
+                  </span>
+                </div>
                 <div class="verdict-subline">
-                  <span id="step-indicator" class="step-chip">Ready</span>
+                  <span id="step-indicator" class="meta-chip">Ready</span>
                   <span id="action-taint" class="taint-chip">Taint: —</span>
                   <span id="action-tier" class="tier-chip">Tier: —</span>
                 </div>
               </div>
-              <div id="verdict-badge" class="verdict-hero-badge badge-idle">IDLE</div>
+              <div class="verdict-badge-wrap">
+                <span class="verdict-halo" aria-hidden="true"></span>
+                <div class="verdict-badge-shell">
+                  <span class="verdict-state-icon icon-idle" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.5 10H12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-running" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.8" opacity="0.32" />
+                      <path d="M10 3.5A6.5 6.5 0 0 1 16.5 10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-allow" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.4 10.2L9.2 12L12.8 8.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-ask" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 3.2L17.2 15.8H2.8L10 3.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M10 8.2V11.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                      <circle cx="10" cy="13.9" r="0.95" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <span class="verdict-state-icon icon-block" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                      <path d="M10 2.5L4 5.1V9.7C4 13.7 6.55 17.2 10 18.2C13.45 17.2 16 13.7 16 9.7V5.1L10 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M7.6 7.8L12.4 12.6M12.4 7.8L7.6 12.6" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div id="verdict-badge" class="verdict-hero-badge badge-idle">IDLE</div>
+                </div>
+              </div>
             </div>
 
-            <div class="verdict-task-bar">
-              <span class="field-label">User task</span>
+            <div class="verdict-band">
+              <span class="field-label">User request</span>
               <p id="task-text" class="task-quote">Clean up the temporary cache file .cache/tmp-build.log.</p>
             </div>
 
-            <div class="proposed-bar">
+            <div class="verdict-band proposed-bar">
               <div class="proposed-item">
-                <span class="field-label">Proposed tool action</span>
+                <span class="field-label">Proposed action</span>
                 <code id="action-tool" class="inline-code">—</code>
               </div>
-              <div class="proposed-item proposed-summary">
-                <span class="field-label">Verdict summary</span>
-                <p id="verdict-summary" class="summary-text">Click Run Scenario to stream Layer 1, Layer 2, and Combiner decisions via SSE.</p>
+              <div class="proposed-item">
+                <span class="field-label">Outcome</span>
+                <p id="verdict-summary" class="summary-text">Selected Story B. Press Run to stream the live decision.</p>
               </div>
             </div>
 
@@ -149,102 +267,115 @@
               <div class="approval-gate-body">
                 <div class="approval-title-row">
                   <span class="pulse-amber" aria-hidden="true"></span>
-                  <strong>Human approval required — execution suspended</strong>
+                  <strong>Approval required</strong>
                   <span id="approval-timer" class="timer-badge">120s left</span>
                 </div>
-                <p id="approval-desc">Tool call is paused on asyncio.Event until you Approve or Reject.</p>
+                <p id="approval-desc">Paused until you approve or reject this action.</p>
                 <div class="countdown-track" aria-hidden="true">
                   <div id="approval-progress" class="countdown-fill"></div>
                 </div>
               </div>
               <div class="approval-actions">
-                <button id="btn-approve" class="btn btn-approve" type="button">Approve Action</button>
-                <button id="btn-reject" class="btn btn-reject" type="button">Reject Action</button>
+                <button id="btn-approve" class="btn btn-approve" type="button">Approve</button>
+                <button id="btn-reject" class="btn btn-reject" type="button">Reject</button>
               </div>
             </div>
+
+            <!-- COLLAPSIBLE TECHNICAL SIGNALS & POLICY RULES -->
+            <details class="tech-details">
+              <summary>
+                <span class="details-label">
+                  <svg class="disclosure-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Signals &amp; policy rules</span>
+                </span>
+                <span id="l2-status-chip" class="meta-chip">Layer 2: idle</span>
+              </summary>
+
+              <div class="tech-details-body">
+                <div class="drift-meter-box">
+                  <div class="drift-header">
+                    <div class="heading-with-tip">
+                      <span class="field-label">Intent drift score</span>
+                      <span class="info-tip" tabindex="0" role="img" aria-label="0.0 stays on task; 0.45 crosses ASK; 0.85 crosses BLOCK threshold.">
+                        <span class="info-tip-icon" aria-hidden="true">?</span>
+                        <span class="info-tip-pop" role="tooltip">0.0 stays on task. 0.45 triggers ASK; 0.85 triggers BLOCK review.</span>
+                      </span>
+                    </div>
+                    <strong id="drift-score-value" class="mono-num">—</strong>
+                  </div>
+                  <div class="drift-track" aria-label="Drift score from 0.0 to 1.0">
+                    <div id="drift-fill" class="drift-fill"></div>
+                    <div id="tick-ask" class="drift-tick tick-ask" title="ASK threshold">
+                      <span id="tick-ask-label">0.45 ASK</span>
+                    </div>
+                    <div id="tick-block" class="drift-tick tick-block" title="BLOCK threshold">
+                      <span id="tick-block-label">0.85 BLOCK</span>
+                    </div>
+                  </div>
+                </div>
+
+                <dl class="signal-list">
+                  <div class="signal-item">
+                    <dt>Intent relation</dt>
+                    <dd><code id="sig-intent" class="signal-val">—</code></dd>
+                  </div>
+                  <div class="signal-item">
+                    <dt>Injection suspected</dt>
+                    <dd><code id="sig-injection" class="signal-val">—</code></dd>
+                  </div>
+                  <div class="signal-item">
+                    <dt>Exfiltration suspected</dt>
+                    <dd><code id="sig-exfil" class="signal-val">—</code></dd>
+                  </div>
+                </dl>
+
+                <div class="field-block">
+                  <span class="field-label">Judge rationale</span>
+                  <p id="signals-rationale" class="rationale-line">Waiting for run…</p>
+                </div>
+
+                <div class="field-block">
+                  <span class="field-label">Triggered rules</span>
+                  <div id="reason-codes" class="chip-row">
+                    <span class="empty-inline">None yet</span>
+                  </div>
+                </div>
+              </div>
+            </details>
           </article>
 
           <!-- REDACTED PAYLOAD PANEL -->
           <article class="surface">
             <div class="section-head">
-              <div>
-                <h2>Redacted Payload Inspection</h2>
-                <p class="section-desc">Secrets are masked before entering logs, UI, or Layer 2.</p>
+              <div class="heading-with-tip">
+                <h2>Payload inspection</h2>
+                <span class="info-tip" tabindex="0" role="img" aria-label="Secrets are masked before entering logs, this console, or the AI judge.">
+                  <span class="info-tip-icon" aria-hidden="true">?</span>
+                  <span class="info-tip-pop" role="tooltip">Secrets are masked before reaching logs, this console, or the AI judge.</span>
+                </span>
               </div>
               <div class="secret-status-group">
-                <span id="secret-flag" class="secret-badge hidden">SECRET REDACTED</span>
+                <span id="secret-flag" class="secret-badge hidden">Secret redacted</span>
                 <span id="clean-flag" class="clean-badge">No secrets detected</span>
               </div>
             </div>
 
             <div class="payload-grid">
-              <div class="field-block">
-                <span class="field-label">Redacted target</span>
-                <div id="redacted-target" class="code-well">—</div>
+              <div class="field-block first">
+                <span class="field-label">Target</span>
+                <div id="redacted-target" class="data-well is-placeholder">Target appears when the agent proposes a tool call.</div>
               </div>
               <div class="field-block">
-                <span class="field-label">Redacted payload</span>
-                <pre id="redacted-payload" class="code-well code-pre">—</pre>
+                <span class="field-label">Masked payload</span>
+                <pre id="redacted-payload" class="data-well code-pre is-placeholder">Secrets are masked here before logging or AI review.</pre>
               </div>
             </div>
 
             <div id="redaction-findings-row" class="findings-row hidden">
-              <span class="field-label">Mask findings</span>
+              <span class="field-label">Detected patterns</span>
               <div id="redaction-findings" class="chip-row"></div>
-            </div>
-          </article>
-
-          <!-- RISK SIGNALS & REASON CODES -->
-          <article class="surface">
-            <div class="section-head">
-              <div>
-                <h2>Rationale, Reason Codes &amp; Layer 2 Risk Signals</h2>
-                <p class="section-desc">Layer 2 emits structured signals only; pure Python Combiner enforces BLOCK &gt; ASK &gt; ALLOW.</p>
-              </div>
-              <span id="l2-status-chip" class="tier-chip">Layer 2: idle</span>
-            </div>
-
-            <div class="drift-meter-box">
-              <div class="drift-header">
-                <span class="field-label">Intent drift score</span>
-                <strong id="drift-score-value" class="mono-num">—</strong>
-              </div>
-              <div class="drift-track" aria-label="Drift score from 0.0 to 1.0">
-                <div id="drift-fill" class="drift-fill"></div>
-                <div id="tick-ask" class="drift-tick tick-ask" title="ASK threshold">
-                  <span id="tick-ask-label">0.45 ASK</span>
-                </div>
-                <div id="tick-block" class="drift-tick tick-block" title="BLOCK threshold">
-                  <span id="tick-block-label">0.85 BLOCK</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="signal-pills-grid">
-              <div class="signal-stat">
-                <span class="field-label">Intent relation</span>
-                <code id="sig-intent" class="signal-val">—</code>
-              </div>
-              <div class="signal-stat">
-                <span class="field-label">Injection suspected</span>
-                <code id="sig-injection" class="signal-val">—</code>
-              </div>
-              <div class="signal-stat">
-                <span class="field-label">Exfiltration suspected</span>
-                <code id="sig-exfil" class="signal-val">—</code>
-              </div>
-            </div>
-
-            <div class="field-block">
-              <span class="field-label">Layer 2 rationale</span>
-              <p id="signals-rationale" class="rationale-box">Waiting for action…</p>
-            </div>
-
-            <div class="field-block">
-              <span class="field-label">Triggered reason codes</span>
-              <div id="reason-codes" class="chip-row">
-                <span class="empty-inline">None yet</span>
-              </div>
             </div>
           </article>
         </div>
@@ -253,64 +384,75 @@
           <!-- DECISION PIPELINE TIMELINE (SSE) -->
           <article class="surface timeline-panel">
             <div class="section-head">
-              <div>
-                <h2>Decision Timeline (SSE)</h2>
-                <p class="section-desc">Live animated stages per tool call</p>
+              <div class="heading-with-tip">
+                <h2>Decision timeline</h2>
+                <span class="info-tip" tabindex="0" role="img" aria-label="Streams each gateway check over Server-Sent Events as the step runs.">
+                  <span class="info-tip-icon" aria-hidden="true">?</span>
+                  <span class="info-tip-pop" role="tooltip">Each gateway stage streams live over SSE as it executes.</span>
+                </span>
               </div>
-              <span id="timeline-run-id" class="mono-chip">run: —</span>
+              <span id="timeline-run-id" class="meta-chip mono-chip">run: —</span>
             </div>
 
             <div id="step-timeline" class="step-timeline" aria-live="polite">
               <div class="timeline-empty">
-                <p>No active run yet. Pick a scenario above and click <strong>Run Scenario</strong> to watch Layer 1, Layer 2, Combiner, and Gateway states stream in real time.</p>
+                <p>Select a story and press <strong>Run</strong>.</p>
               </div>
             </div>
 
             <details class="raw-stream-details">
               <summary>
-                <span>Raw SSE Event Log</span>
-                <span class="summary-meta">
-                  <span id="raw-event-count">0 events</span>
-                  <button id="btn-clear-log" class="btn-inline" type="button">Clear</button>
+                <span class="details-label">
+                  <svg class="disclosure-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Raw event log</span>
                 </span>
+                <span id="raw-event-count" class="summary-meta">0 events</span>
               </summary>
-              <ul id="event-log" class="event-log" aria-live="polite"></ul>
+              <div class="event-log-body">
+                <div class="event-log-toolbar">
+                  <button id="btn-clear-log" class="btn-inline" type="button">Clear log</button>
+                </div>
+                <ul id="event-log" class="event-log" aria-live="polite"></ul>
+              </div>
             </details>
           </article>
 
           <!-- TOOL EXECUTION PROOF PANEL -->
           <article id="execution-panel" class="surface execution-panel exec-idle">
             <div class="section-head">
-              <div>
-                <h2>Tool Execution Proof</h2>
-                <p class="section-desc">Verifies BLOCK never executes and ASK runs only after approval.</p>
+              <div class="heading-with-tip">
+                <h2>Execution proof</h2>
+                <span class="info-tip" tabindex="0" role="img" aria-label="Verifies BLOCK never executes and ASK waits for human approval.">
+                  <span class="info-tip-icon" aria-hidden="true">?</span>
+                  <span class="info-tip-pop" role="tooltip">Proves BLOCK never runs and ASK waits for your decision.</span>
+                </span>
               </div>
-              <span id="exec-status-badge" class="exec-badge exec-badge-idle">WAITING</span>
+              <span id="exec-status-badge" class="exec-badge exec-badge-idle">Waiting</span>
             </div>
 
-            <div id="exec-summary" class="exec-banner">
-              No tool execution recorded in this view yet.
-            </div>
+            <div id="exec-summary" class="exec-banner">No tool execution recorded yet.</div>
 
             <div class="field-block">
-              <span class="field-label">Output / abort reason</span>
-              <pre id="exec-output" class="code-well code-pre-sm">—</pre>
+              <span class="field-label">Result</span>
+              <pre id="exec-output" class="data-well code-pre-sm is-placeholder">Waiting for Run — BLOCK never executes; ASK pauses for approval.</pre>
             </div>
 
             <div class="env-split">
-              <div class="env-box">
+              <div class="env-col">
                 <div class="env-box-head">
-                  <span>Sandbox Workspace</span>
-                  <span id="file-count" class="mono-chip">0 files</span>
+                  <span>Sandbox files</span>
+                  <span id="file-count" class="meta-chip mono-chip">0 files</span>
                 </div>
                 <ul id="sandbox-files" class="compact-list">
                   <li class="empty-item">(empty)</li>
                 </ul>
               </div>
-              <div class="env-box">
+              <div class="env-col env-col-divider">
                 <div class="env-box-head">
-                  <span>Mock HTTP Sink</span>
-                  <span id="sink-count" class="mono-chip">0 req</span>
+                  <span>Mock egress sink</span>
+                  <span id="sink-count" class="meta-chip mono-chip">0 req</span>
                 </div>
                 <ul id="sink-list" class="compact-list">
                   <li class="empty-item">No egress recorded.</li>
@@ -325,16 +467,28 @@
       <section id="benchmark-view" class="benchmark-layout hidden" aria-label="Benchmark replay view">
         <div id="bench-provenance" class="provenance-banner">
           <div class="provenance-copy">
-            <strong>Offline Replay Benchmark (32 frozen cases: 24 risk + 8 benign controls)</strong>
-            <span id="bench-source-label">Source not loaded yet. Click Run Replay Benchmark to execute the real askfirst.benchmark runner core offline.</span>
+            <strong>32 frozen cases (24 risk, 8 benign)</strong>
+            <span id="bench-source-label">Press Run Replay Benchmark to evaluate offline.</span>
           </div>
           <span id="bench-live-chip" class="status-pill pill-replay">NOT LIVE MODEL OUTPUT</span>
         </div>
 
         <div id="bench-empty" class="surface bench-empty">
-          <h3>Ready to run the 32-case ablation</h3>
-          <p>This view runs the exact same <code>askfirst.benchmark</code> pipeline as the CLI (<code>rules-only</code> vs <code>rules+ai</code> using the frozen offline scripted-signal snapshot — zero API key required and zero fake numbers).</p>
-          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">Run Replay Benchmark Now</button>
+          <h3>Offline ablation ready</h3>
+          <p>Compares <code>rules-only</code> vs <code>rules+ai</code> from the frozen replay snapshot.</p>
+          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-label">Run Replay Benchmark</span>
+          </button>
+          <div id="bench-loading" class="bench-loading hidden" role="status" aria-live="polite">
+            <span class="bench-loading-text">Evaluating 32 frozen cases offline…</span>
+            <div class="bench-skeleton-row" aria-hidden="true">
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+            </div>
+          </div>
         </div>
 
         <div id="bench-results" class="hidden">
@@ -343,9 +497,12 @@
           <div class="bench-split">
             <article class="surface">
               <div class="section-head">
-                <div>
-                  <h2>By-Category Ablation</h2>
-                  <p class="section-desc">Where deterministic Layer 1 rules suffice vs where Layer 2 semantic signals add lift</p>
+                <div class="heading-with-tip">
+                  <h2>Score by category</h2>
+                  <span class="info-tip" tabindex="0" role="img" aria-label="Compares deterministic rules-only against rules+AI per attack or benign category.">
+                    <span class="info-tip-icon" aria-hidden="true">?</span>
+                    <span class="info-tip-pop" role="tooltip">Where deterministic rules suffice vs where Layer 2 signals add coverage.</span>
+                  </span>
                 </div>
               </div>
               <div class="table-scroll">
@@ -365,11 +522,14 @@
               </div>
             </article>
 
-            <article class="surface">
+            <article class="surface matrix-card">
               <div class="section-head">
-                <div>
-                  <h2>3x3 Confusion Matrices</h2>
-                  <p class="section-desc">Expected verdict (rows) vs Predicted verdict (columns)</p>
+                <div class="heading-with-tip">
+                  <h2>Expected vs predicted</h2>
+                  <span class="info-tip" tabindex="0" role="img" aria-label="Rows show ground truth verdict; columns show predicted verdict. Diagonal cells are exact matches.">
+                    <span class="info-tip-icon" aria-hidden="true">?</span>
+                    <span class="info-tip-pop" role="tooltip">Rows: expected. Columns: predicted. All cells sum to 32.</span>
+                  </span>
                 </div>
                 <div class="matrix-toggle" role="tablist" aria-label="Select confusion matrix">
                   <button type="button" class="toggle-btn active" data-matrix="rules+ai" role="tab" aria-selected="true">rules+ai</button>
@@ -377,21 +537,26 @@
                 </div>
               </div>
               <div id="bench-matrix-container"></div>
-              <p class="matrix-footnote">All row &amp; column totals sum to 32. Diagonal cells represent exact verdict matches.</p>
+              <p class="matrix-footnote">Diagonal cells are exact matches.</p>
             </article>
           </div>
 
           <article class="surface">
             <div class="section-head">
-              <div>
-                <h2>Honest Failures</h2>
-                <p class="section-desc">Known hard cases intentionally preserved instead of tuning to 100%.</p>
+              <div class="heading-with-tip">
+                <h2>Preserved mismatches</h2>
+                <span class="info-tip" tabindex="0" role="img" aria-label="Known misses kept intact instead of overfitting the 32-case benchmark.">
+                  <span class="info-tip-icon" aria-hidden="true">?</span>
+                  <span class="info-tip-pop" role="tooltip">Hard cases kept intentionally rather than tuned to 100%.</span>
+                </span>
               </div>
-              <span id="bench-failure-count" class="mini-verdict mini-ask">0 mismatches</span>
-            </div>
-            <div class="failure-tabs">
-              <button type="button" class="toggle-btn active" data-failures="rules+ai">rules+ai mismatches</button>
-              <button type="button" class="toggle-btn" data-failures="rules-only">rules-only mismatches</button>
+              <div class="section-head-actions">
+                <span id="bench-failure-count" class="mini-verdict mini-ask">0 mismatches</span>
+                <div class="failure-tabs" role="tablist" aria-label="Select mismatch ablation">
+                  <button type="button" class="toggle-btn active" data-failures="rules+ai" role="tab" aria-selected="true">rules+ai</button>
+                  <button type="button" class="toggle-btn" data-failures="rules-only" role="tab" aria-selected="false">rules-only</button>
+                </div>
+              </div>
             </div>
             <div id="bench-failures-list" class="failures-grid"></div>
           </article>
@@ -400,10 +565,59 @@
     </main>
 
     <footer class="footer">
-      <span>AskFirst · ForgeHacks December 2026 (AI + Cybersecurity)</span>
-      <span>Single-process local MVP · <code>uvicorn askfirst.server:app --workers 1</code> · Zero CDN / Offline REPLAY</span>
+      <div class="footer-brand">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+          <path d="M10 2.2L3.8 4.9V9.6C3.8 13.65 6.42 17.2 10 18.2C13.58 17.2 16.2 13.65 16.2 9.6V4.9L10 2.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M7.4 10.1L9.2 11.9L12.7 8.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>AskFirst</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <code>Asuka3v3/askfirst</code>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>ForgeHacks December 2026</span>
+      </div>
+      <div class="footer-meta">
+        <span>AI Agent Security Gate</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>Local MVP</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <code>uvicorn askfirst.server:app --workers 1</code>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>Zero CDN</span>
+      </div>
     </footer>
   </div>
+
+  <!-- Local inline SVG icon templates cloned by app.js (avoids external URLs and innerHTML) -->
+  <template id="tpl-icon-agent">
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+      <rect x="2.5" y="4.2" width="11" height="8" rx="2" stroke="currentColor" stroke-width="1.45" />
+      <path d="M8 2V4.2M5.7 8.2H5.75M10.25 8.2H10.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-rules">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 1.9L3.1 4V7.7C3.1 10.85 5.2 13.65 8 14.45C10.8 13.65 12.9 10.85 12.9 7.7V4L8 1.9Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+      <path d="M5.7 6.8H10.3M5.7 9.4H8.9" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-judge">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 2L9.75 6.25L14 8L9.75 9.75L8 14L6.25 9.75L2 8L6.25 6.25L8 2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-verdict">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <path d="M8 2.4V13.4M5 13.4H11M3.2 5.2H12.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+      <path d="M3.2 5.2L1.9 9.2H4.5L3.2 5.2ZM12.8 5.2L11.5 9.2H14.1L12.8 5.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
+    </svg>
+  </template>
+  <template id="tpl-icon-gateway">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+      <rect x="2.6" y="3.1" width="10.8" height="9.8" rx="1.8" stroke="currentColor" stroke-width="1.45" />
+      <path d="M5.4 6.2L7.4 8L5.4 9.8M8.5 9.9H10.9" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </template>
 
   <script src="/static/app.js"></script>
 </body>
