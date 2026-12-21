@@ -14,6 +14,8 @@
     thresholds: { drift_ask: 0.45, drift_block: 0.85 },
     steps: new Map(),
     stepOrder: [],
+    stageSignatures: new Map(),
+    isRunning: false,
     rawEventCount: 0,
     benchmarkReport: null,
     activeMatrixTab: "rules+ai",
@@ -87,6 +89,7 @@
     benchSourceLabel: document.getElementById("bench-source-label"),
     benchLiveChip: document.getElementById("bench-live-chip"),
     benchEmpty: document.getElementById("bench-empty"),
+    benchLoading: document.getElementById("bench-loading"),
     benchResults: document.getElementById("bench-results"),
     benchKpiGrid: document.getElementById("bench-kpi-grid"),
     benchCategoryBody: document.getElementById("bench-category-body"),
@@ -173,13 +176,15 @@
   }
 
   /* Highlight masked credential tokens safely via DOM nodes (zero HTML injection) */
-  function renderHighlightedMaskedText(container, text, fallbackText) {
+  function renderHighlightedMaskedText(container, text, fallbackText, isPlaceholder) {
     clearNode(container);
     const raw = text || "";
     if (!raw) {
+      container.classList.toggle("is-placeholder", Boolean(isPlaceholder));
       container.textContent = fallbackText || "(empty)";
       return;
     }
+    container.classList.remove("is-placeholder");
     const tokenRe = /(-----BEGIN PRIVATE KEY-----\[REDACTED_PRIVATE_KEY\]-----END PRIVATE KEY-----|\[REDACTED[A-Z0-9_]*\]|[A-Za-z0-9._\-]{2,4}\*{4}[A-Za-z0-9._\-]{2,4}|\*{4})/g;
     let lastIndex = 0;
     let match;
@@ -340,6 +345,7 @@
     }
     el.execSummary.textContent = summaryText;
     if (outputText !== undefined) {
+      el.execOutput.classList.toggle("is-placeholder", kind === "idle");
       el.execOutput.textContent = outputText || "(no output)";
     }
   }
@@ -350,6 +356,7 @@
       clearInterval(state.approvalTimerHandle);
       state.approvalTimerHandle = null;
     }
+    el.approvalBanner.classList.remove("is-urgent");
     el.approvalBanner.classList.add("hidden");
   }
 
@@ -369,6 +376,7 @@
       el.approvalTimer.textContent = remainSec + "s left";
       const pct = Math.max(0, Math.min(100, (remainMs / state.approvalTotalMs) * 100));
       el.approvalProgress.style.width = pct.toFixed(1) + "%";
+      el.approvalBanner.classList.toggle("is-urgent", remainSec <= 30);
     }
     updateTimer();
     state.approvalTimerHandle = setInterval(updateTimer, 250);
@@ -404,15 +412,76 @@
     return null;
   }
 
+  function renderIdleTimeline() {
+    clearNode(el.stepTimeline);
+    const empty = document.createElement("div");
+    empty.className = "timeline-empty";
+    const found = state.scenarios.find(function (s) { return s.scenario_id === state.selectedScenarioId; });
+    const label = scenarioShortLabel(state.selectedScenarioId).replace("Scenario ", "Story ");
+    const p = document.createElement("p");
+    p.textContent = found
+      ? "Press Run to stream live checks for " + label + "."
+      : "Select a story and press Run to watch live checks.";
+    empty.appendChild(p);
+
+    const previewSteps = (found && Array.isArray(found.steps_preview)) ? found.steps_preview : [];
+    if (previewSteps.length > 0) {
+      const ul = document.createElement("ul");
+      ul.className = "timeline-preview-list";
+      previewSteps.forEach(function (step) {
+        const li = document.createElement("li");
+        li.className = "timeline-preview-item";
+        const dot = document.createElement("span");
+        dot.className = "preview-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const stepId = document.createElement("span");
+        stepId.className = "preview-step-id";
+        stepId.textContent = step.step_id || "step";
+        const toolName = document.createElement("span");
+        toolName.className = "preview-step-tool";
+        toolName.textContent = step.tool_name || "";
+        li.appendChild(dot);
+        li.appendChild(stepId);
+        if (step.tool_name) li.appendChild(toolName);
+        ul.appendChild(li);
+      });
+      empty.appendChild(ul);
+    }
+    el.stepTimeline.appendChild(empty);
+  }
+
+  function updateIdlePreview() {
+    if (state.isRunning || state.stepOrder.length > 0) return;
+    const found = state.scenarios.find(function (s) { return s.scenario_id === state.selectedScenarioId; });
+    const label = scenarioShortLabel(state.selectedScenarioId).replace("Scenario ", "Story ");
+    setVerdictDisplay(
+      "IDLE",
+      "Selected " + label + ". Press Run to stream the live decision."
+    );
+    el.actionTool.textContent = found && found.steps_preview && found.steps_preview.length
+      ? found.steps_preview.length + (found.steps_preview.length === 1 ? " planned step" : " planned steps")
+      : "—";
+    renderHighlightedMaskedText(
+      el.redactedTarget,
+      "",
+      "Target appears when the agent proposes a tool call.",
+      true
+    );
+    renderHighlightedMaskedText(
+      el.redactedPayload,
+      "",
+      "Secrets are masked here before logging or AI review.",
+      true
+    );
+    el.execOutput.classList.add("is-placeholder");
+    el.execOutput.textContent = "Waiting for Run — BLOCK never executes; ASK pauses for approval.";
+    renderIdleTimeline();
+  }
+
   function renderTimeline() {
     clearNode(el.stepTimeline);
     if (state.stepOrder.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "timeline-empty";
-      const p = document.createElement("p");
-      p.textContent = "Select a story above and press Run.";
-      empty.appendChild(p);
-      el.stepTimeline.appendChild(empty);
+      renderIdleTimeline();
       return;
     }
 
@@ -460,8 +529,14 @@
       ul.setAttribute("data-verdict", step.verdict ? step.verdict.toLowerCase() : "pending");
       ["layer1", "layer2", "verdict", "gateway"].forEach(function (key) {
         const st = step.stages[key];
+        const sigKey = stepId + ":" + key;
+        const sigVal = st.state + "|" + st.detail;
+        const prevSig = state.stageSignatures.get(sigKey);
+        const shouldAnimate = st.state !== "pending" && prevSig !== sigVal;
+        state.stageSignatures.set(sigKey, sigVal);
+
         const li = document.createElement("li");
-        li.className = "stage-item state-" + st.state;
+        li.className = "stage-item state-" + st.state + (shouldAnimate ? " is-entering" : "");
         const node = document.createElement("span");
         node.className = "stage-node";
         node.setAttribute("aria-hidden", "true");
@@ -604,6 +679,7 @@
           el.sourceLabel.title = found.source_label || "";
           el.stepIndicator.textContent = found.step_count + " steps ready";
         }
+        updateIdlePreview();
         switchView("scenario");
       });
     });
@@ -617,8 +693,10 @@
 
     if (evt.event === "run_started") {
       hideApprovalBanner();
+      state.isRunning = true;
       state.steps.clear();
       state.stepOrder = [];
+      state.stageSignatures.clear();
       el.timelineRunId.textContent = "run: " + evt.run_id;
       el.taskText.textContent = d.user_task || "—";
       el.sourceLabel.title = d.source_label || "";
@@ -628,10 +706,10 @@
       setVerdictDisplay("RUNNING", "Checking rules, signals, and policy…");
       resetSignalsUI("Waiting for Layer 1 check…", "Layer 2: standby");
       renderRedactionFindings(false, []);
-      renderHighlightedMaskedText(el.redactedTarget, "", "—");
-      renderHighlightedMaskedText(el.redactedPayload, "", "—");
+      renderHighlightedMaskedText(el.redactedTarget, "", "Waiting for tool call…", true);
+      renderHighlightedMaskedText(el.redactedPayload, "", "Waiting for tool payload…", true);
       renderReasonCodes([]);
-      setExecutionProof("idle", "PENDING", "Gateway has not executed any tool step yet.", "—");
+      setExecutionProof("idle", "PENDING", "Gateway has not executed any tool step yet.", "Awaiting gateway decision…");
       renderTimeline();
       el.btnRun.disabled = true;
     } else if (evt.event === "layer1_checked") {
@@ -762,6 +840,7 @@
       refreshStatus();
     } else if (evt.event === "run_completed" || evt.event === "run_error") {
       hideApprovalBanner();
+      state.isRunning = false;
       el.btnRun.disabled = false;
       el.stepIndicator.textContent = evt.event === "run_completed"
         ? "Completed (" + (d.verdicts || []).join(" -> ") + ")"
@@ -1073,7 +1152,7 @@
         .slice(0, 3)
         .map(function (x) { return x.cat + " (+" + x.delta.toFixed(1) + "pp)"; });
       note.textContent = lifts.length > 0
-        ? "Fast-vs-slow split: largest Layer 2 gains in this run — " + lifts.join(", ") + "."
+        ? "Largest Layer 2 gains: " + lifts.join(", ") + "."
         : "Layer 2 matched rules-only across all categories in this run.";
     } else {
       note.textContent = "Rules-only baseline relies strictly on Layer 1 deterministic checks without Layer 2 semantic signals.";
@@ -1174,9 +1253,22 @@
     }
   }
 
+  function setBenchmarkLoading(isLoading) {
+    el.benchmarkView.setAttribute("aria-busy", isLoading ? "true" : "false");
+    el.btnRunBenchmark.disabled = isLoading;
+    el.btnRunBenchmarkEmpty.disabled = isLoading;
+    el.btnRunBenchmark.classList.toggle("is-loading", isLoading);
+    el.btnRunBenchmarkEmpty.classList.toggle("is-loading", isLoading);
+    const labelText = isLoading ? "Running 32 cases…" : "Run Replay Benchmark";
+    const lbl1 = el.btnRunBenchmark.querySelector(".btn-label");
+    const lbl2 = el.btnRunBenchmarkEmpty.querySelector(".btn-label");
+    if (lbl1) lbl1.textContent = labelText;
+    if (lbl2) lbl2.textContent = labelText;
+    if (el.benchLoading) el.benchLoading.classList.toggle("hidden", !isLoading);
+  }
+
   async function runReplayBenchmark() {
-    el.btnRunBenchmark.disabled = true;
-    el.btnRunBenchmarkEmpty.disabled = true;
+    setBenchmarkLoading(true);
     el.benchSourceLabel.textContent = "Running 32 frozen benchmark cases through Layer 1, Replay Snapshot, and Combiner…";
     try {
       const res = await fetch("/api/benchmark/run", {
@@ -1192,8 +1284,7 @@
       const report = await res.json();
       renderBenchmarkReport(report);
     } finally {
-      el.btnRunBenchmark.disabled = false;
-      el.btnRunBenchmarkEmpty.disabled = false;
+      setBenchmarkLoading(false);
     }
   }
 
@@ -1271,6 +1362,7 @@
       el.taskText.textContent = selected.user_task;
       el.sourceLabel.title = selected.source_label || "";
       el.stepIndicator.textContent = selected.step_count + " steps ready";
+      updateIdlePreview();
     }
   }
 
@@ -1306,9 +1398,15 @@
       return;
     }
     const data = await res.json();
+    state.isRunning = false;
+    state.steps.clear();
+    state.stepOrder = [];
+    state.stageSignatures.clear();
+    hideApprovalBanner();
     renderSandboxFiles(data.sandbox_files || []);
     renderSinkRequests(data.sink_requests || []);
-    setExecutionProof("idle", "RESET", "Sandbox files restored to scenario seed state.", "—");
+    setExecutionProof("idle", "RESET", "Sandbox files restored to scenario seed state.", "Waiting for Run — BLOCK never executes; ASK pauses for approval.");
+    updateIdlePreview();
   }
 
   async function sendApproval(action) {
@@ -1349,7 +1447,9 @@
     btn.addEventListener("click", function () {
       state.activeFailuresTab = btn.getAttribute("data-failures");
       document.querySelectorAll("[data-failures]").forEach(function (other) {
-        other.classList.toggle("active", other === btn);
+        const active = other === btn;
+        other.classList.toggle("active", active);
+        other.setAttribute("aria-selected", active ? "true" : "false");
       });
       if (state.benchmarkReport) renderHonestFailures(state.benchmarkReport);
     });

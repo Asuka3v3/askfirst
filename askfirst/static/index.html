@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f3f5f8" />
   <title>AskFirst — AI Agent Action Gateway</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   <link rel="stylesheet" href="/static/style.css" />
@@ -101,7 +103,8 @@
               <svg class="btn-icon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
               </svg>
-              <span>Run Replay Benchmark</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Run Replay Benchmark</span>
             </button>
           </div>
         </div>
@@ -255,7 +258,7 @@
               </div>
               <div class="proposed-item">
                 <span class="field-label">Outcome</span>
-                <p id="verdict-summary" class="summary-text">Ready to run.</p>
+                <p id="verdict-summary" class="summary-text">Selected Story B. Press Run to stream the live decision.</p>
               </div>
             </div>
 
@@ -362,11 +365,11 @@
             <div class="payload-grid">
               <div class="field-block first">
                 <span class="field-label">Target</span>
-                <div id="redacted-target" class="data-well">—</div>
+                <div id="redacted-target" class="data-well is-placeholder">Target appears when the agent proposes a tool call.</div>
               </div>
               <div class="field-block">
                 <span class="field-label">Masked payload</span>
-                <pre id="redacted-payload" class="data-well code-pre">—</pre>
+                <pre id="redacted-payload" class="data-well code-pre is-placeholder">Secrets are masked here before logging or AI review.</pre>
               </div>
             </div>
 
@@ -433,7 +436,7 @@
 
             <div class="field-block">
               <span class="field-label">Result</span>
-              <pre id="exec-output" class="data-well code-pre-sm">—</pre>
+              <pre id="exec-output" class="data-well code-pre-sm is-placeholder">Waiting for Run — BLOCK never executes; ASK pauses for approval.</pre>
             </div>
 
             <div class="env-split">
@@ -473,7 +476,19 @@
         <div id="bench-empty" class="surface bench-empty">
           <h3>Offline ablation ready</h3>
           <p>Compares <code>rules-only</code> vs <code>rules+ai</code> from the frozen replay snapshot.</p>
-          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">Run Replay Benchmark</button>
+          <button id="btn-run-benchmark-empty" class="btn btn-primary" type="button">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-label">Run Replay Benchmark</span>
+          </button>
+          <div id="bench-loading" class="bench-loading hidden" role="status" aria-live="polite">
+            <span class="bench-loading-text">Evaluating 32 frozen cases offline…</span>
+            <div class="bench-skeleton-row" aria-hidden="true">
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+              <span class="bench-skeleton-block"></span>
+            </div>
+          </div>
         </div>
 
         <div id="bench-results" class="hidden">
@@ -507,7 +522,7 @@
               </div>
             </article>
 
-            <article class="surface">
+            <article class="surface matrix-card">
               <div class="section-head">
                 <div class="heading-with-tip">
                   <h2>Expected vs predicted</h2>
@@ -535,11 +550,13 @@
                   <span class="info-tip-pop" role="tooltip">Hard cases kept intentionally rather than tuned to 100%.</span>
                 </span>
               </div>
-              <span id="bench-failure-count" class="mini-verdict mini-ask">0 mismatches</span>
-            </div>
-            <div class="failure-tabs">
-              <button type="button" class="toggle-btn active" data-failures="rules+ai">rules+ai</button>
-              <button type="button" class="toggle-btn" data-failures="rules-only">rules-only</button>
+              <div class="section-head-actions">
+                <span id="bench-failure-count" class="mini-verdict mini-ask">0 mismatches</span>
+                <div class="failure-tabs" role="tablist" aria-label="Select mismatch ablation">
+                  <button type="button" class="toggle-btn active" data-failures="rules+ai" role="tab" aria-selected="true">rules+ai</button>
+                  <button type="button" class="toggle-btn" data-failures="rules-only" role="tab" aria-selected="false">rules-only</button>
+                </div>
+              </div>
             </div>
             <div id="bench-failures-list" class="failures-grid"></div>
           </article>
@@ -560,7 +577,9 @@
         <span>ForgeHacks December 2026</span>
       </div>
       <div class="footer-meta">
-        <span>AI Agent Security Gate · Local MVP</span>
+        <span>AI Agent Security Gate</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>Local MVP</span>
         <span class="footer-sep" aria-hidden="true">/</span>
         <code>uvicorn askfirst.server:app --workers 1</code>
         <span class="footer-sep" aria-hidden="true">/</span>
